@@ -25,5 +25,18 @@ services:
       test: ["CMD", "nc", "-z", "127.0.0.1", "5436"]
       interval: 1s
       retries: 30
+  files:
+    image: rustfs/rustfs:1.0.7
+    environment:
+      RUSTFS_ACCESS_KEY: sneakerx
+      RUSTFS_SECRET_KEY: sneakerx-local
+    ports: ["127.0.0.1:5437:9000"]
+    volumes:
+      - files:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://127.0.0.1:9000/health || wget -qO- http://127.0.0.1:9000/health"]
+      interval: 1s
+      retries: 30
 volumes:
   db:
+  files:

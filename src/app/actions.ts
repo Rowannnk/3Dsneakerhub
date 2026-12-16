@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { checkPassword, clearFailures, currentUser, endSession, hashPassword, isBlocked, recordFailure, startSession } from "@/lib/auth";
 import { sql } from "@/lib/db";
-import { deleteFiles } from "@/lib/files";
+import { deleteFiles } from "@/lib/storage";
 import { requestModel, type RequestResult } from "@/lib/model-3d";
 
 const credentials = z.object({

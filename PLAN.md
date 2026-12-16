@@ -53,10 +53,11 @@ Patrick doesn't have enough used pairs. So the condition check ships without a m
 - Check: someone new lists a pair without help.
 
 ### Phase 6. Live URL
-- Run the same Docker Compose setup on one small rented server, with HTTPS, daily backups and a spending cap.
+- Vercel runs the app. Neon holds the database and the files. Steps are in README, "Put it online".
+- Done: the app is adapted and tested on a Linux machine with Vercel's free limits (2 GB of memory, 1 processor).
 - Optional: a custom domain, which also counts as an HW3 feature.
-- Needs Patrick's go-ahead, because it costs money and makes the site public.
-- Check: a phone on mobile data can sign up, list a pair, get a condition check and see its 3D model. Data survives a server restart.
+- Needs Patrick's go-ahead, because it makes the site public and spends fal credit.
+- Check: a phone on mobile data can sign up, list a pair, get a condition check and see its 3D model. Data survives a new deploy.
 
 ### Phase 7. Live try-on (built, waiting for a test on a real phone)
 - "Try on your feet" uses WebAR.rocks.hand (MIT) with its NN_FOOT_31 network. It runs on the phone, and no video is sent anywhere.
@@ -78,7 +79,7 @@ Patrick doesn't have enough used pairs. So the condition check ships without a m
 
 ```
 Browser -> Next.js app -> Postgres      users, listings, wear, AI request log
-                       -> disk volume   photos, finished 3D models
+                       -> file bucket   photos, finished 3D models (RustFS locally, Neon online)
                        -> fal.ts        -> fal (with FAL_KEY)
                                         -> fake fal container (no key)
 ```
@@ -92,8 +93,8 @@ Browser -> Next.js app -> Postgres      users, listings, wear, AI request log
 - **B. Before publishing, as suggestions in the sell form. Chosen.** `defects` stays the only list of wear.
 
 ### Choice 3: hosting
-- A. Vercel plus a hosted database. Easy deploys, but photos and models must move to a separate storage service.
-- **B. Docker Compose on one server. Recommended.** Same setup as local, no storage rewrite. The cost is that we look after the server.
+- **A. Vercel plus Neon. Chosen by Patrick.** No server to look after, and Neon stores files as well as data. Photos and models had to move from disk to a bucket.
+- B. Docker Compose on one server. No storage rewrite, but we would look after the server.
 
 ### Code shape
 
@@ -145,7 +146,7 @@ Rules:
 - Several viewers may poll one 3D job. Finishing it twice must give the same result.
 - A job with no answer after 15 minutes becomes failed.
 - Starting limits: 3 models and 10 checks per user per day, plus a total spending cap for the whole site (`AI_BUDGET_USD`, $4 by default).
-- Database changes are numbered files. So `pnpm db:up` also runs `scripts/migrate.mjs`, which applies each new `db/*.sql` file once.
+- Database changes are numbered files. So `pnpm db:up` also runs `scripts/setup.mjs`, which applies each new `db/*.sql` file once.
 
 ## fal facts (checked 2026-12-16)
 - `tripo3d/h3.1/multiview-to-3d`: $0.30 with standard textures.

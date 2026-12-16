@@ -4,7 +4,8 @@ import { release, reserve } from "./ai-budget";
 import { VIEWS, type View } from "./catalog";
 import { sql } from "./db";
 import { checkJob, FalRefused, isLive, submitJob } from "./fal";
-import { deleteFiles, readStored, saveModel } from "./files";
+import { readStored, saveModel } from "./files";
+import { deleteFiles } from "./storage";
 
 const ENDPOINT = "tripo3d/h3.1/multiview-to-3d";
 const COST_USD = isLive ? 0.3 : 0;
@@ -41,7 +42,7 @@ export async function requestModel(listingId: string, userId: string): Promise<R
     insert into models_3d as m (listing_id, status, is_sample) values (${listingId}, 'processing', ${!isLive})
     on conflict (listing_id) do update
       set status = 'processing', is_sample = excluded.is_sample, attempts = m.attempts + 1,
-          requested_at = now(), status_url = null, response_url = null
+          requested_at = now(), status_url = null, response_url = null, saving_since = null
       where m.status = 'failed' and m.attempts < ${MAX_ATTEMPTS}
     returning 1`;
   if (!claimed) {
@@ -68,18 +69,13 @@ async function photosAsData(listingId: string) {
   return Promise.all(VIEWS.map(async (view) => {
     const photo = await readStored(rows.find((r) => r.view === view)?.file ?? "");
     if (!photo) throw new Error(`Listing ${listingId} has no ${view} photo`);
-    return `data:${photo.type};base64,${photo.bytes.toString("base64")}`;
+    return `data:${photo.type};base64,${Buffer.from(await photo.file.arrayBuffer()).toString("base64")}`;
   }));
 }
 
-// Several people can wait for the same model. They share one check instead of each downloading it.
-const checking = new Map<string, Promise<void>>();
-
 /** Moves a running job forward, then reports where it is. */
 export async function refreshModel(listingId: string): Promise<Model3d> {
-  const check = checking.get(listingId) ?? advance(listingId).finally(() => checking.delete(listingId));
-  checking.set(listingId, check);
-  await check;
+  await advance(listingId);
   return getModel(listingId);
 }
 
@@ -103,7 +99,16 @@ async function advance(listingId: string) {
     const job = await checkJob({ statusUrl: row.status_url, responseUrl: row.response_url });
     if (job.state === "failed") return void (await fail(job.reason));
     if (job.state === "done") {
-      const file = await fetchModel(job.output);
+      // Several people can wait for the same model. Only one of their requests saves it.
+      const [mine] = await sql`
+        update models_3d set saving_since = now()
+        where listing_id = ${listingId} and status = 'processing' and status_url = ${row.status_url}
+          and (saving_since is null or saving_since < now() - interval '5 minutes') returning 1`;
+      if (!mine) return;
+      const file = await fetchModel(job.output).catch(async (error) => {
+        await sql`update models_3d set saving_since = null where listing_id = ${listingId} and status_url = ${row.status_url}`;
+        throw error;
+      });
       if (!file) return void (await fail("The result wasn't a usable GLB"));
       const [saved] = await sql`
         update models_3d set status = 'ready', url = ${`/files/${file}`}

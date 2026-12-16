@@ -8,19 +8,19 @@ You need Docker Desktop, Node 22 and pnpm.
 
 ```sh
 pnpm install
-pnpm db:up   # starts Postgres and the fake 3D service in Docker, and updates the database
+pnpm db:up   # starts Postgres, file storage and the fake AI service in Docker, and updates the database
 pnpm seed    # adds sample listings and a demo seller
 pnpm dev     # http://localhost:3000
 ```
 
-`pnpm db:down` stops the database and keeps its data. `pnpm db:reset` deletes all listings and accounts, then starts empty.
+`pnpm db:down` stops the database and keeps its data. `pnpm db:reset` deletes all listings, accounts and photos, then starts empty.
 
 ## What is real and what is faked
 
 | Part | Now |
 |---|---|
 | Accounts, listings, wear, search | Real, stored in Postgres |
-| Photos | Real, stored in `data/uploads` |
+| Photos and 3D models | Real, stored in a private bucket in Docker (RustFS, which works like Amazon S3) |
 | AI condition check | Faked by default: always the same sample answer (`fake/fal.mjs`) |
 | 3D preview | Faked by default: a small local service returns the same sample shoe for every pair (`fake/fal.mjs`) |
 
@@ -41,6 +41,32 @@ Each person can request 3 models a day. Failed jobs count, because fal may have 
 With `FAL_LIVE=1`, the sell form's "Check my photos" sends the four photos to `google/gemini-3.8-flash` through fal. It costs 1 to 3 cents a pair, and each person gets 10 checks a day. Set `CONDITION_MODEL` to try another model. Without `FAL_LIVE=1` the answer is a fixed sample.
 
 The check has only been tried on one worn shoe and one clean one, so its accuracy isn't known.
+
+## Put it online
+
+The app runs on Vercel. Neon holds both the database and the files. The code is the same as on your computer, and only the settings change.
+
+1. In Neon, make a project in **AWS Asia Pacific (Singapore)**. The app also runs in Singapore (`vercel.json`), and Neon can't change a project's region later.
+2. Put the settings below in a file called `.env.neon`. Git and Vercel ignore this file, and Next.js doesn't read it, so your local app keeps using Docker.
+3. Run `pnpm online:setup`. It makes the tables and the private file bucket. Run it again after adding a file to `db/`.
+4. Run `pnpm online:seed` if you want the demo seller and sample listings online.
+5. Add the same settings to the Vercel project, except `DEMO_PASSWORD`. Then deploy.
+
+| Setting | Value |
+|---|---|
+| `DATABASE_URL` | Neon, Connect, the **pooled** connection string |
+| `AWS_ENDPOINT_URL_S3` | Neon, Connect, Storage tab |
+| `AWS_REGION` | Same place. `ap-southeast-1` for Singapore |
+| `AWS_ACCESS_KEY_ID` | Same place |
+| `AWS_SECRET_ACCESS_KEY` | Same place, after "Reveal credential" |
+| `FAL_KEY` | Your fal.ai key |
+| `FAL_LIVE` | `1`. Without it, AI checks and 3D previews are unavailable online |
+| `AI_BUDGET_USD` | The most the site may spend on AI in total, for example `3` |
+| `DEMO_PASSWORD` | A private password for the demo seller. Only `pnpm online:seed` needs it |
+
+The `AWS_` names are the standard ones for this kind of storage. You don't need an Amazon account.
+
+If a database or storage setting is missing on Vercel, the build stops and names it.
 
 ## Try-on from a phone
 
