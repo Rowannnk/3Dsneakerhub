@@ -25,7 +25,7 @@ export default async function SneakerPage({ params }: Props) {
 
   return (
     <div className="detail">
-      <Viewer listingId={id} title={title} photos={listing.photos} model={model} />
+      <Viewer listingId={id} title={title} sizeUs={Number(listing.size_us)} photos={listing.photos} model={model} />
       <div className="info">
         <h1>{title}</h1>
         <p className="price">{formatPrice(listing.price_thb)}</p>

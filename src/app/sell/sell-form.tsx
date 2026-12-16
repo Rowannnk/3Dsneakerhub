@@ -65,7 +65,7 @@ export function SellForm() {
     <form onSubmit={publish} className="sell">
       <h1>Sell a pair</h1>
       <section>
-        <h2>Four photos of one shoe</h2>
+        <h2>Four photos of the right shoe</h2>
         <p className="muted">Hold the camera low, level with the shoe. Keep the whole shoe in frame on a plain background, and tuck the laces in. The 3D preview is made from these photos.</p>
         <div className="photo-slots">
           {VIEWS.map((view) => (

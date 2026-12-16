@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "phone": "next build && node scripts/phone.mjs",
     "lint": "eslint",
     "db:up": "docker compose up -d --wait && node scripts/migrate.mjs",
     "db:down": "docker compose down",

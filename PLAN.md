@@ -42,12 +42,8 @@ Accounts, selling, search, sneaker page, sample 3D.
 - It never claims a pair is authentic.
 - Check: works against the fake, then once with the real service.
 
-### Phase 4. Evals
-- Patrick: photograph about 8 used pairs. Each single shoe is one case, so that gives 16. Write down the real wear before seeing any AI answer. Include a few clean shoes.
-- Claude: `pnpm eval` runs every case and prints the pass rate and the average cost of one request.
-- A case passes when the AI finds all the major wear in the right photo, invents at most one item, and its grade is at most one step off.
-- Compare a cheap model with a stronger one. Keep the cheapest that reaches the target.
-- Check: target 80%. Report the real number even if it is lower.
+### Phase 4. Evals (skipped)
+Patrick doesn't have enough used pairs. So the condition check ships without a measured pass rate, and HW3's "LLM with evals" can't be claimed. The HW3 features are now external integration (3D), accounts, database and search.
 
 ### Phase 5. Ready for strangers
 - Delete a listing, a friendly error page, secure cookies, limits on sign-in attempts, a private demo password.
@@ -61,12 +57,14 @@ Accounts, selling, search, sneaker page, sample 3D.
 - Needs Patrick's go-ahead, because it costs money and makes the site public.
 - Check: a phone on mobile data can sign up, list a pair, get a condition check and see its 3D model. Data survives a server restart.
 
-### Phase 7. Live try-on
-- First, "View in your room" through the 3D viewer's built-in AR.
-- Then live foot tracking with WebAR.rocks.hand (open source, MIT, runs on the phone, no fal cost).
-- Start with a small test on Patrick's phone over a temporary HTTPS link, because browsers only allow the camera on secure pages. It can run any time after Phase 2.
-- The second foot uses a mirrored model. Say clearly that try-on shows style, not fit.
-- Check: the shoe stays on a moving foot well enough that Patrick accepts it. If not, fall back to "View in your room".
+### Phase 7. Live try-on (built, waiting for a test on a real phone)
+- "Try on your feet" uses WebAR.rocks.hand (MIT) with its NN_FOOT_31 network. It runs on the phone, and no video is sent anywhere.
+- "View in your room" uses the 3D viewer's built-in AR, at real size worked out from the US size.
+- Sellers photograph the right shoe. The left foot gets a mirrored copy.
+- Every model is turned and scaled to match the library's demo shoe. The numbers are `SHOE` in `foot-tracking.ts`.
+- `pnpm phone` serves the app over https on the local Wi-Fi.
+- Tested with still photos through a fake camera. It finds feet seen from above with toes pointing away, and is unreliable from other angles.
+- Check: the shoe stays on a moving foot well enough that Patrick accepts it. If not, keep only "View in your room".
 
 ## Metrics for the pitch
 
