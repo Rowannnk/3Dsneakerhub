@@ -1,8 +1,10 @@
-// Applies each new db/*.sql file once, in name order. Safe to rerun.
+// Applies each new db/*.sql file once, in name order, and makes the file bucket. Safe to rerun.
 import { readdir, readFile } from "node:fs/promises";
 import postgres from "postgres";
+import { databaseUrl } from "../src/lib/config.ts";
+import { createBucket } from "../src/lib/storage.ts";
 
-const sql = postgres(process.env.DATABASE_URL ?? "postgres://sneakerx:sneakerx@127.0.0.1:5435/sneakerx", { onnotice: () => {} });
+const sql = postgres(databaseUrl, { onnotice: () => {} });
 const dir = new URL("../db/", import.meta.url);
 await sql`create table if not exists migrations (name text primary key)`;
 for (const name of (await readdir(dir)).filter((f) => f.endsWith(".sql")).sort()) {
@@ -14,3 +16,4 @@ for (const name of (await readdir(dir)).filter((f) => f.endsWith(".sql")).sort()
   });
 }
 await sql.end();
+await createBucket();

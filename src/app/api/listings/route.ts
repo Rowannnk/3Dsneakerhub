@@ -3,7 +3,8 @@ import { currentUser } from "@/lib/auth";
 import { CONDITION_KEYS, VIEWS } from "@/lib/catalog";
 import { sql } from "@/lib/db";
 import { findReport } from "@/lib/condition";
-import { deleteFiles, readPhotos, savePhoto } from "@/lib/files";
+import { readPhotos, savePhoto } from "@/lib/files";
+import { deleteFiles } from "@/lib/storage";
 
 const listingSchema = z.object({
   brand: z.string().trim().min(1, "Enter the brand.").max(40),

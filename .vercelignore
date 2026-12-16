@@ -1,0 +1,8 @@
+# Never upload private photos, certificates or keys.
+/data
+.env*
+*.pem
+/node_modules
+/.next
+/fake
+/compose.yaml
