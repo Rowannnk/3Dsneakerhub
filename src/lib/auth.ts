@@ -1,0 +1,48 @@
+import "server-only";
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { cookies } from "next/headers";
+import { sql } from "./db";
+
+const COOKIE = "sneakerx_session";
+const DAYS = 30;
+const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
+
+export type User = { id: string; email: string; name: string };
+
+export function hashPassword(password: string) {
+  const salt = randomBytes(16).toString("hex");
+  return `${salt}:${scryptSync(password, salt, 64).toString("hex")}`;
+}
+
+export function checkPassword(password: string, stored: string) {
+  const [salt, hash] = stored.split(":");
+  return timingSafeEqual(scryptSync(password, salt, 64), Buffer.from(hash, "hex"));
+}
+
+export async function startSession(userId: string) {
+  const token = randomBytes(32).toString("hex");
+  await sql`insert into sessions (token_hash, user_id, expires_at)
+            values (${hashToken(token)}, ${userId}, now() + make_interval(days => ${DAYS}))`;
+  (await cookies()).set(COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: DAYS * 86400,
+  });
+}
+
+export async function endSession() {
+  const jar = await cookies();
+  const token = jar.get(COOKIE)?.value;
+  if (token) await sql`delete from sessions where token_hash = ${hashToken(token)}`;
+  jar.delete(COOKIE);
+}
+
+export async function currentUser(): Promise<User | null> {
+  const token = (await cookies()).get(COOKIE)?.value;
+  if (!token) return null;
+  const [user] = await sql<User[]>`
+    select u.id, u.email, u.name from sessions s join users u on u.id = s.user_id
+    where s.token_hash = ${hashToken(token)} and s.expires_at > now()`;
+  return user ?? null;
+}

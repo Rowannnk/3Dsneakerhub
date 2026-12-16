@@ -1,0 +1,14 @@
+// The order matters: 3D services expect front, left, back, right.
+export const VIEWS = ["front", "left", "back", "right"] as const;
+export type View = (typeof VIEWS)[number];
+
+export const CONDITIONS = {
+  like_new: "Like new",
+  very_good: "Very good",
+  good: "Good",
+  worn: "Worn",
+} as const;
+export type Condition = keyof typeof CONDITIONS;
+export const CONDITION_KEYS = Object.keys(CONDITIONS) as Condition[];
+
+export const formatPrice = (thb: number) => `฿${thb.toLocaleString("en-US")}`;

@@ -1,0 +1,38 @@
+// Adds a demo seller with three sample listings. Safe to rerun: it replaces the demo seller each time.
+import { randomBytes, randomUUID, scryptSync } from "node:crypto";
+import { copyFile, mkdir, rm } from "node:fs/promises";
+import postgres from "postgres";
+
+const sql = postgres(process.env.DATABASE_URL ?? "postgres://sneakerx:sneakerx@127.0.0.1:5435/sneakerx");
+const EMAIL = "demo@sneakerx.test";
+const PASSWORD = "sneakerx-demo";
+const uploads = new URL("../data/uploads/", import.meta.url);
+
+const listings = [
+  { look: "beach", model: "Runner Beach", size_us: 9.5, price_thb: 2400, condition: "very_good", wear: [["front", "Light creasing across the toe"]], model3d: true },
+  { look: "midnight", model: "Runner Midnight", size_us: 8, price_thb: 3100, condition: "like_new", wear: [], model3d: false },
+  { look: "street", model: "Runner Street", size_us: 11, price_thb: 1500, condition: "worn", wear: [["right", "Scuffs along the midsole"], ["back", "Heel edge worn down"]], model3d: false },
+];
+
+await mkdir(uploads, { recursive: true });
+const old = await sql`select p.file from photos p join listings l on l.id = p.listing_id join users u on u.id = l.seller_id where u.email = ${EMAIL}`;
+await Promise.all(old.map(({ file }) => rm(new URL(file, uploads), { force: true })));
+
+await sql.begin(async (tx) => {
+  await tx`delete from users where email = ${EMAIL}`;
+  const salt = randomBytes(16).toString("hex");
+  const hash = `${salt}:${scryptSync(PASSWORD, salt, 64).toString("hex")}`;
+  const [seller] = await tx`insert into users (email, name, password_hash) values (${EMAIL}, 'Demo seller', ${hash}) returning id`;
+  for (const { look, wear, model3d, ...fields } of listings) {
+    const [row] = await tx`insert into listings ${tx({ ...fields, brand: "Sample", seller_id: seller.id, description: "Sample listing with made-up details." })} returning id`;
+    for (const view of ["front", "left", "back", "right"]) {
+      const file = `${randomUUID()}.jpg`;
+      await copyFile(new URL(`../seed/${look}-${view}.jpg`, import.meta.url), new URL(file, uploads));
+      await tx`insert into photos ${tx({ listing_id: row.id, view, file })}`;
+    }
+    for (const [view, note] of wear) await tx`insert into defects ${tx({ listing_id: row.id, view, note })}`;
+    if (model3d) await tx`insert into models_3d (listing_id, status, url, is_sample) values (${row.id}, 'ready', '/samples/shoe.glb', true)`;
+  }
+});
+await sql.end();
+console.log(`Added ${listings.length} sample listings. Demo seller: ${EMAIL} / ${PASSWORD}`);

@@ -1,0 +1,81 @@
+import "server-only";
+import { z } from "zod";
+import { CONDITION_KEYS, type Condition, type View } from "./catalog";
+import { sql } from "./db";
+
+export type ListingCard = {
+  id: string;
+  brand: string;
+  model: string;
+  size_us: string;
+  price_thb: number;
+  condition: Condition;
+  status: "active" | "sold";
+  cover: string;
+  has_3d: boolean;
+};
+
+export type ListingDetail = Omit<ListingCard, "cover" | "has_3d"> & {
+  description: string;
+  seller_id: string;
+  seller_name: string;
+  seller_email: string;
+  photos: { view: View; file: string }[];
+  defects: { id: string; view: View; note: string }[];
+};
+
+// A malformed filter in the URL is ignored rather than treated as an error.
+const filtersSchema = z.object({
+  q: z.string().trim().max(80).catch(""),
+  brand: z.string().catch(""),
+  size: z.coerce.number().positive().max(99).optional().catch(undefined),
+  condition: z.enum(CONDITION_KEYS).optional().catch(undefined),
+  max: z.coerce.number().int().positive().max(2_000_000_000).optional().catch(undefined),
+});
+export type Filters = z.infer<typeof filtersSchema>;
+export const parseFilters = (input: unknown): Filters => filtersSchema.parse(input);
+
+const card = sql`
+  l.id, l.brand, l.model, l.size_us, l.price_thb, l.condition, l.status,
+  (select file from photos p where p.listing_id = l.id and p.view = 'right') as cover,
+  exists (select 1 from models_3d m where m.listing_id = l.id and m.status = 'ready') as has_3d`;
+
+export function searchListings(f: Filters) {
+  const words = f.q.split(/\s+/).filter(Boolean).map((w) => `%${w.replace(/[\\%_]/g, "\\$&")}%`);
+  return sql<ListingCard[]>`
+    select ${card} from listings l
+    where l.status = 'active'
+      ${words.length ? sql`and (l.brand || ' ' || l.model) ilike all (${words}::text[])` : sql``}
+      ${f.brand ? sql`and l.brand = ${f.brand}` : sql``}
+      ${f.size ? sql`and l.size_us = ${f.size}` : sql``}
+      ${f.condition ? sql`and l.condition = ${f.condition}` : sql``}
+      ${f.max ? sql`and l.price_thb <= ${f.max}` : sql``}
+    order by l.created_at desc limit 60`;
+}
+
+export async function filterOptions() {
+  const rows = await sql<{ brand: string; size_us: string }[]>`
+    select distinct brand, size_us from listings where status = 'active'`;
+  return {
+    brands: [...new Set(rows.map((r) => r.brand))].sort(),
+    sizes: [...new Set(rows.map((r) => Number(r.size_us)))].sort((a, b) => a - b),
+  };
+}
+
+export const sellerListings = (sellerId: string) => sql<ListingCard[]>`
+  select ${card} from listings l where l.seller_id = ${sellerId} order by l.created_at desc`;
+
+export async function getListing(id: string): Promise<ListingDetail | null> {
+  if (!z.uuid().safeParse(id).success) return null;
+  const [row] = await sql<Omit<ListingDetail, "photos" | "defects">[]>`
+    select l.id, l.brand, l.model, l.size_us, l.price_thb, l.condition, l.status, l.description,
+           l.seller_id, u.name as seller_name, u.email as seller_email
+    from listings l join users u on u.id = l.seller_id where l.id = ${id}`;
+  if (!row) return null;
+  const [photos, defects] = await Promise.all([
+    sql<ListingDetail["photos"]>`select view, file from photos where listing_id = ${id}
+      order by array_position(array['right', 'front', 'left', 'back'], view)`,
+    sql<ListingDetail["defects"]>`select id, view, note from defects where listing_id = ${id}`,
+  ]);
+  return { ...row, photos: [...photos], defects: [...defects] };
+}

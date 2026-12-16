@@ -1,0 +1,118 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { CONDITION_KEYS, CONDITIONS, VIEWS, type View } from "@/lib/catalog";
+
+const HINTS: Record<View, string> = { front: "Toe facing you", left: "Full left side", back: "Heel facing you", right: "Full right side" };
+type Photo = { blob: Blob; url: string };
+type Defect = { key: number; view: View; note: string };
+
+// Phone photos are far bigger than the page needs, so shrink them before upload.
+async function shrink(file: File): Promise<Photo> {
+  const image = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(image.width, image.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(image.width * scale);
+  canvas.height = Math.round(image.height * scale);
+  canvas.getContext("2d")!.drawImage(image, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", 0.88));
+  if (!blob) throw new Error("Could not process photo");
+  return { blob, url: URL.createObjectURL(blob) };
+}
+
+export function SellForm() {
+  const router = useRouter();
+  const [photos, setPhotos] = useState<Partial<Record<View, Photo>>>({});
+  const [defects, setDefects] = useState<Defect[]>([]);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  async function addPhoto(view: View, file?: File) {
+    if (!file) return;
+    try {
+      const photo = await shrink(file);
+      setPhotos((all) => ({ ...all, [view]: photo }));
+      setError("");
+    } catch {
+      setError("That photo couldn't be opened. Try a JPG or PNG.");
+    }
+  }
+
+  async function publish(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const missing = VIEWS.filter((v) => !photos[v]);
+    if (missing.length) return setError(`Add the missing photos: ${missing.join(", ")}.`);
+    const body = new FormData(event.currentTarget);
+    for (const view of VIEWS) body.set(`photo_${view}`, photos[view]!.blob, `${view}.jpg`);
+    body.set("defects", JSON.stringify(defects.filter((d) => d.note.trim()).map(({ view, note }) => ({ view, note }))));
+    setSaving(true);
+    setError("");
+    try {
+      const response = await fetch("/api/listings", { method: "POST", body });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      router.push(`/sneakers/${result.id}`);
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : "The listing couldn't be saved. Try again.");
+      setSaving(false);
+    }
+  }
+
+  const update = (key: number, change: Partial<Defect>) =>
+    setDefects((all) => all.map((d) => (d.key === key ? { ...d, ...change } : d)));
+
+  return (
+    <form onSubmit={publish} className="sell">
+      <h1>Sell a pair</h1>
+      <section>
+        <h2>Four photos of one shoe</h2>
+        <p className="muted">Keep the whole shoe in frame on a plain background. These same photos are used for the 3D preview.</p>
+        <div className="photo-slots">
+          {VIEWS.map((view) => (
+            <label key={view} className="slot">
+              {/* eslint-disable-next-line @next/next/no-img-element -- local preview of an unsaved file */}
+              {photos[view] ? <img src={photos[view].url} alt={`Your ${view} photo`} /> : <span className="slot-empty">Add photo</span>}
+              <span className="slot-name">{view}</span>
+              <span className="muted">{HINTS[view]}</span>
+              <input type="file" accept="image/jpeg,image/png,image/webp" aria-label={`${view} photo`} onChange={(e) => addPhoto(view, e.target.files?.[0])} />
+            </label>
+          ))}
+        </div>
+      </section>
+      <section>
+        <h2>The pair</h2>
+        <div className="fields">
+          <label>Brand<input name="brand" required maxLength={40} /></label>
+          <label>Model<input name="model" required maxLength={80} /></label>
+          <label>US size<input name="size_us" type="number" step={0.5} min={1} max={20} required /></label>
+          <label>Price (฿)<input name="price_thb" type="number" min={1} step={1} required /></label>
+        </div>
+      </section>
+      <section>
+        <h2>Condition</h2>
+        <div className="choices">
+          {CONDITION_KEYS.map((c) => (
+            <label key={c}><input type="radio" name="condition" value={c} required /><span>{CONDITIONS[c]}</span></label>
+          ))}
+        </div>
+        <h3>Visible wear</h3>
+        <p className="muted">Point out creases, stains or damage, and which photo shows each one.</p>
+        {defects.map((d) => (
+          <div key={d.key} className="defect-row">
+            <select aria-label="Photo" value={d.view} onChange={(e) => update(d.key, { view: e.target.value as View })}>
+              {VIEWS.map((v) => <option key={v}>{v}</option>)}
+            </select>
+            <input aria-label="What buyers should know" placeholder="Creasing across the toe" maxLength={200} value={d.note} onChange={(e) => update(d.key, { note: e.target.value })} />
+            <button type="button" className="link" onClick={() => setDefects((all) => all.filter((x) => x.key !== d.key))}>Remove</button>
+          </div>
+        ))}
+        {defects.length < 12 && (
+          <button type="button" className="button light" onClick={() => setDefects((all) => [...all, { key: Date.now(), view: "front", note: "" }])}>Add wear</button>
+        )}
+        <label>Anything else<textarea name="description" rows={4} maxLength={1000} /></label>
+      </section>
+      {error && <p className="error" role="alert">{error}</p>}
+      <button className="button" disabled={saving}>{saving ? "Publishing…" : "Publish listing"}</button>
+    </form>
+  );
+}
