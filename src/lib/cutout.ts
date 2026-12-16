@@ -13,6 +13,7 @@ const SPREAD = [0.229, 0.224, 0.225];
 const BACKGROUND = 0.08;
 const SHOE = 0.35;
 
+// onnxruntime-node stays at 1.23.2: later versions report usage to Microsoft.
 let session: Promise<InferenceSession> | undefined;
 
 /** Null when no clear shoe stands out. */

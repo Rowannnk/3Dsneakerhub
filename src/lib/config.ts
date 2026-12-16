@@ -7,11 +7,13 @@ function need(name: string) {
   return value;
 }
 
-// Online, a missing setting must stop the build instead of quietly pointing at Docker.
-const isOnline = Boolean(process.env.VERCEL);
+const LOCAL_DATABASE = "postgres://sneakerx:sneakerx@127.0.0.1:5435/sneakerx";
+const isVercel = Boolean(process.env.VERCEL);
 
-export const databaseUrl =
-  isOnline ? need("DATABASE_URL") : (process.env.DATABASE_URL ?? "postgres://sneakerx:sneakerx@127.0.0.1:5435/sneakerx");
+export const databaseUrl = isVercel ? need("DATABASE_URL") : (process.env.DATABASE_URL ?? LOCAL_DATABASE);
+
+// An online database with files on this computer would give a live site with no photos, so a missing setting stops everything.
+const isOnline = isVercel || !["127.0.0.1", "localhost"].includes(new URL(databaseUrl).hostname);
 
 // The names Neon uses for its storage settings.
 export const storage =

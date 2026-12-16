@@ -42,6 +42,10 @@ With `FAL_LIVE=1`, the sell form's "Check my photos" sends the four photos to `g
 
 The check has only been tried on one worn shoe and one clean one, so its accuracy isn't known.
 
+## Shoe cut-outs
+
+When a pair is published, the app cuts the shoe out of its right photo for the cards. It runs inside the app and costs nothing. The photos on the pair's page stay untouched. `models/shoe-cutout.onnx` is "silueta", a smaller U²-Net (Apache 2.0), from [rembg](https://github.com/danielgatis/rembg).
+
 ## Put it online
 
 The app runs on Vercel. Neon holds both the database and the files. The code is the same as on your computer, and only the settings change.
@@ -66,7 +70,7 @@ The app runs on Vercel. Neon holds both the database and the files. The code is 
 
 The `AWS_` names are the standard ones for this kind of storage. You don't need an Amazon account.
 
-If a database or storage setting is missing on Vercel, the build stops and names it.
+If a database or storage setting is missing, the Vercel build and the `online:` commands stop and name it.
 
 ## Try-on from a phone
 
@@ -80,3 +84,5 @@ Foot tracking runs on the phone. No video is sent anywhere.
 
 
 `public/samples/shoe.glb` is [Materials Variants Shoe](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/MaterialsVariantsShoe) from Khronos glTF Sample Assets, licensed CC BY 4.0. This copy was changed: it keeps one of the three colours, with smaller textures. The photos in `seed/` are renders of the original.
+
+Brand logos are from [Simple Icons](https://simpleicons.org) (CC0). They belong to their owners and only label the brands.

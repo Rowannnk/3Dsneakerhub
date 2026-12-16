@@ -77,14 +77,14 @@ export async function filterOptions() {
   };
 }
 
-/** How many pairs each brand has for sale. Known brands come first and stay listed at zero. */
+/** How many pairs each brand has for sale. Known brands stay listed at zero, and brands sellers typed themselves come last. */
 export async function brandCounts() {
   const rows = await sql<{ brand: string; pairs: number }[]>`
     select brand, count(*)::int as pairs from listings where status = 'active' group by brand order by brand`;
   const pairs = new Map(rows.map((r) => [r.brand, r.pairs]));
   const known = BRANDS.map((b) => ({ ...b, pairs: pairs.get(b.name) ?? 0 }));
   const others = rows.filter((r) => !BRANDS.some((b) => b.name === r.brand)).map((r) => ({ name: r.brand, logo: undefined, pairs: r.pairs }));
-  return [...known, ...others].sort((a, b) => Number(b.pairs > 0) - Number(a.pairs > 0));
+  return [...known.filter((b) => b.pairs), ...known.filter((b) => !b.pairs), ...others];
 }
 export type BrandCount = Awaited<ReturnType<typeof brandCounts>>[number];
 
