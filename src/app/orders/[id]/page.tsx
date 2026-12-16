@@ -9,6 +9,7 @@ import { CONDITIONS, formatPrice } from "@/lib/catalog";
 import { allowedActions, getOrder } from "@/lib/orders";
 import { statusText } from "../order-lines";
 import { ActionForm } from "./order-actions";
+import { ReportForm } from "./report-form";
 
 export const metadata: Metadata = { title: "Order" };
 
@@ -57,6 +58,25 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
               <p><strong>{order.courier}</strong><br />{order.tracking}</p>
             </section>
           )}
+          {order.reason && (
+            <section className="summary">
+              <h2>{as === "seller" ? `${order.buyer_name} reported a problem` : "You reported a problem"}</h2>
+              <p className="delivery">{order.reason}</p>
+              {/* eslint-disable-next-line @next/next/no-img-element -- already shrunk by the buyer's browser */}
+              {order.problem_photo && <img src={`/files/${order.problem_photo}`} alt="The problem" className="problem-photo" />}
+              {order.problem === "open" && as === "buyer" && <p className="muted">Waiting for the seller&apos;s answer.</p>}
+              {order.reply && <p className="delivery"><strong>{order.seller_name} disagreed:</strong> {order.reply}</p>}
+              {order.problem === "rejected" && !ended && <p className="muted">SneakerX will look at both sides and decide.</p>}
+              {can.includes("accept_report") && (
+                <>
+                  <ActionForm orderId={id} action="accept_report" label="Accept and refund" confirmText="Refund the buyer in full? You can't undo this." />
+                  <ActionForm orderId={id} action="reject_report" label="Disagree" light>
+                    <label>Why you disagree<textarea name="reply" rows={3} required maxLength={600} /></label>
+                  </ActionForm>
+                </>
+              )}
+            </section>
+          )}
           {can.includes("ship") && (
             <section className="summary">
               <h2>Ship this pair</h2>
@@ -73,6 +93,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
               <ActionForm orderId={id} action="confirm" label="I received it" />
             </section>
           )}
+          {can.includes("report") && <ReportForm orderId={id} />}
           {(as === "buyer" || !ended) && (
             <section className="summary">
               <h2>Deliver to</h2>

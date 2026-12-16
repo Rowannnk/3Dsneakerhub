@@ -18,15 +18,20 @@ function detectPhoto(bytes: Buffer): "jpg" | "png" | "webp" | null {
 
 export type Photo = { bytes: Buffer; type: string; extension: string };
 
+export async function readPhoto(file: FormDataEntryValue | null): Promise<Photo | null> {
+  if (!(file instanceof File) || file.size > MAX_BYTES) return null;
+  const bytes = Buffer.from(await file.arrayBuffer());
+  const extension = detectPhoto(bytes);
+  return extension && { bytes, extension, type: TYPES[extension] };
+}
+
 /** Reads the four photos of a sell form, or says which one is missing or unusable. */
 export async function readPhotos(form: FormData): Promise<{ ok: true; photos: Record<View, Photo> } | { ok: false; error: string }> {
   const photos: Partial<Record<View, Photo>> = {};
   for (const view of VIEWS) {
-    const file = form.get(`photo_${view}`);
-    const bytes = file instanceof File && file.size <= MAX_BYTES ? Buffer.from(await file.arrayBuffer()) : null;
-    const extension = bytes && detectPhoto(bytes);
-    if (!bytes || !extension) return { ok: false, error: `Add a JPG, PNG or WebP under 10 MB for the ${view} photo.` };
-    photos[view] = { bytes, extension, type: TYPES[extension] };
+    const photo = await readPhoto(form.get(`photo_${view}`));
+    if (!photo) return { ok: false, error: `Add a JPG, PNG or WebP under 10 MB for the ${view} photo.` };
+    photos[view] = photo;
   }
   return { ok: true, photos: photos as Record<View, Photo> };
 }

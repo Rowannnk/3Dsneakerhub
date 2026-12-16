@@ -16,6 +16,7 @@ export type OrderLine = {
   shipping_thb: number;
   status: OrderStatus;
   cover: string;
+  problem: "open" | "accepted" | "rejected" | null;
 };
 
 export type Order = OrderLine & {
@@ -34,6 +35,10 @@ export type Order = OrderLine & {
   received_at: Date | null;
   refund_id: string | null;
   refund_status: RefundStatus | null;
+  reason: string | null;
+  problem_photo: string | null;
+  reply: string | null;
+  can_report: boolean;
 };
 
 // A pair counts as received 14 days after it ships, even if the buyer forgets to say so.
@@ -41,7 +46,8 @@ const arrived = sql`(o.status = 'shipped' and o.shipped_at < now() - interval '1
 const line = sql`
   o.id, o.listing_id, o.title, o.size_us, o.price_thb, o.shipping_thb,
   case when ${arrived} then 'received' else o.status end as status,
-  coalesce(l.cutout, (select file from photos p where p.listing_id = l.id and p.view = 'right')) as cover`;
+  coalesce(l.cutout, (select file from photos p where p.listing_id = l.id and p.view = 'right')) as cover,
+  (select status from problems where order_id = o.id) as problem`;
 
 export const buyerOrders = (userId: string) => sql<OrderLine[]>`
   select ${line} from orders o join listings l on l.id = o.listing_id
@@ -66,9 +72,11 @@ export async function getOrder(id: string, userId: string): Promise<Order | null
     select ${line}, o.condition, o.buyer_id, o.seller_id, b.name as buyer_name, s.name as seller_name,
            c.name, c.phone, c.address, o.courier, o.tracking, o.paid_at, o.shipped_at,
            case when ${arrived} then o.shipped_at + interval '14 days' else o.received_at end as received_at,
-           o.refund_id, o.refund_status
+           o.refund_id, o.refund_status, pr.reason, pr.photo as problem_photo, pr.reply,
+           (pr.order_id is null and (o.status = 'shipped' and not ${arrived}
+             or coalesce(o.received_at, o.shipped_at + interval '14 days') > now() - interval '3 days')) as can_report
     from orders o join listings l on l.id = o.listing_id join checkouts c on c.id = o.checkout_id
-      join users b on b.id = o.buyer_id join users s on s.id = o.seller_id
+      left join problems pr on pr.order_id = o.id join users b on b.id = o.buyer_id join users s on s.id = o.seller_id
     where o.id = ${id} and ${userId} in (o.buyer_id, o.seller_id) and o.status <> 'held'`;
   return order ?? null;
 }
@@ -82,14 +90,22 @@ export const actionSchema = z.discriminatedUnion("do", [
   z.object({ do: z.literal("confirm") }),
   z.object({ do: z.literal("cancel") }),
   z.object({ do: z.literal("retry_refund") }),
+  z.object({ do: z.literal("accept_report") }),
+  z.object({ do: z.literal("reject_report"), reply: z.string().trim().min(1, "Say why you disagree.").max(600) }),
 ]);
 export type OrderAction = z.infer<typeof actionSchema>;
 
 /** What this person can do now. The page shows these, and `act` allows nothing else. */
-export function allowedActions(order: Order, userId: string): OrderAction["do"][] {
+export function allowedActions(order: Order, userId: string): (OrderAction["do"] | "report")[] {
   const isSeller = order.seller_id === userId;
   if (order.status === "paid") return isSeller ? ["ship", "cancel"] : ["cancel"];
-  if (!isSeller && order.status === "shipped") return ["confirm"];
+  if (order.status === "shipped" || order.status === "received") {
+    if (isSeller) return order.problem === "open" ? ["accept_report", "reject_report"] : [];
+    const can: (OrderAction["do"] | "report")[] = [];
+    if (order.status === "shipped" && order.problem !== "open") can.push("confirm");
+    if (order.can_report) can.push("report");
+    return can;
+  }
   if (order.refund_status === "failed" || (order.refund_status === "pending" && !order.refund_id)) return ["retry_refund"];
   return [];
 }
@@ -118,6 +134,22 @@ export async function act(orderId: string, userId: string, action: OrderAction):
       await sendRefund(sql, orderId);
       return null;
     }
+    case "accept_report": {
+      const done = await sql.begin(async (tx) => {
+        const answered = await tx`update problems set status = 'accepted' where order_id = ${orderId} and status = 'open'`;
+        if (!answered.count) return false;
+        await tx`update orders set status = 'refunded', ended_at = now(), refund_status = 'pending' where id = ${orderId}`;
+        await tx`update listings set status = 'off' where id = ${order.listing_id}`;
+        return true;
+      });
+      if (!done) return TOO_LATE;
+      await sendRefund(sql, orderId);
+      return null;
+    }
+    case "reject_report": {
+      const done = await sql`update problems set status = 'rejected', reply = ${action.reply} where order_id = ${orderId} and status = 'open'`;
+      return done.count ? null : TOO_LATE;
+    }
     case "retry_refund":
       await sendRefund(sql, orderId);
       return null;
@@ -126,4 +158,11 @@ export async function act(orderId: string, userId: string, action: OrderAction):
       return done.count ? null : TOO_LATE;
     }
   }
+}
+
+export async function report(orderId: string, userId: string, reason: string, photo: string | null): Promise<string | null> {
+  const order = await getOrder(orderId, userId);
+  if (!order || !allowedActions(order, userId).includes("report")) return TOO_LATE;
+  const done = await sql`insert into problems (order_id, reason, photo) values (${orderId}, ${reason}, ${photo}) on conflict do nothing`;
+  return done.count ? null : TOO_LATE;
 }

@@ -23,7 +23,9 @@ export function OrderLines({ orders, as }: { orders: OrderLine[]; as: "buyer" | 
           <div>
             <Link href={`/orders/${o.id}`}><strong>{o.title}</strong></Link>
             <span className="muted">US {Number(o.size_us)}</span>
-            <span data-todo={(as === "seller" && o.status === "paid") || undefined}>{statusText(o.status, as)}</span>
+            <span data-todo={(as === "seller" && (o.status === "paid" || o.problem === "open")) || undefined}>
+              {o.problem === "open" ? (as === "seller" ? "Problem reported, waiting for your answer" : "Problem reported") : statusText(o.status, as)}
+            </span>
           </div>
           <div className="line-end"><strong>{formatPrice(o.price_thb + (as === "buyer" ? o.shipping_thb : 0))}</strong></div>
         </li>

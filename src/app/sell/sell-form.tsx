@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ShoeOutline } from "../shoe-outline";
 import { BRANDS } from "@/lib/brands";
+import { shrinkPhoto } from "@/lib/shrink-photo";
 import { WearFields, wearJson, type Defect } from "./wear-fields";
 import { CONDITION_KEYS, CONDITIONS, VIEWS, formatPrice, type Condition, type ConditionReport, type View } from "@/lib/catalog";
 
@@ -13,20 +14,8 @@ type Photo = { blob: Blob; url: string };
 // Vercel refuses uploads over 4.5 MB, so each of the four photos stays under 1 MB.
 const MAX_PHOTO_BYTES = 1_000_000;
 
-// Phone photos are far bigger than the page needs, so shrink them before upload.
 async function shrink(file: File): Promise<Photo> {
-  const image = await createImageBitmap(file);
-  const scale = Math.min(1, 1600 / Math.max(image.width, image.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(image.width * scale);
-  canvas.height = Math.round(image.height * scale);
-  canvas.getContext("2d")!.drawImage(image, 0, 0, canvas.width, canvas.height);
-  let blob: Blob | null = null;
-  for (const quality of [0.88, 0.75, 0.6, 0.4]) {
-    blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", quality));
-    if (blob && blob.size <= MAX_PHOTO_BYTES) break;
-  }
-  if (!blob) throw new Error("Could not process photo");
+  const blob = await shrinkPhoto(file, MAX_PHOTO_BYTES);
   return { blob, url: URL.createObjectURL(blob) };
 }
 

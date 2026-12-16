@@ -17,6 +17,8 @@
     "db:down": "docker compose down",
     "db:reset": "docker compose down -v && pnpm db:up",
     "seed": "node scripts/seed.mjs",
+    "order:refund": "node --env-file-if-exists=.env.local scripts/refund.mjs",
+    "online:refund": "node --env-file-if-exists=.env.local --env-file=.env.neon scripts/refund.mjs",
     "online:setup": "node --env-file=.env.neon scripts/setup.mjs",
     "online:seed": "node --env-file=.env.neon scripts/seed.mjs"
   },
