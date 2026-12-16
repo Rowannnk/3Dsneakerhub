@@ -1,10 +1,11 @@
 import Link from "next/link";
+import { StatePage } from "./state-page";
 
 export default function NotFound() {
   return (
-    <div className="empty">
-      <h1>This page doesn&apos;t exist</h1>
+    <StatePage title="This page doesn't exist">
+      <p>The link may be old or mistyped.</p>
       <Link href="/" className="button">See sneakers for sale</Link>
-    </div>
+    </StatePage>
   );
 }

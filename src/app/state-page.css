@@ -1,0 +1,12 @@
+.state { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 48px; min-height: min(480px, calc(100svh - 160px)); }
+.state-text { display: grid; justify-items: start; gap: 16px; }
+.state-text h1, .state-text h2 { font-size: clamp(2rem, 4.5vw, 3.25rem); line-height: 1.05; letter-spacing: -.02em; font-stretch: 88%; font-weight: 600; text-wrap: balance; }
+.state-text p { max-width: 30rem; color: var(--muted); font-size: 1.125rem; }
+.state-text .actions { margin-top: 8px; align-items: center; }
+.state-art { display: grid; place-items: center; aspect-ratio: 4 / 3; border-radius: 32px; background: var(--panel); color: #fff; box-shadow: 0 24px 40px -24px rgb(0 0 0 / .35); }
+.state-art svg { width: 72%; height: auto; transform: rotate(-10deg); filter: drop-shadow(0 16px 12px rgb(0 0 0 / .18)); }
+@media (max-width: 760px) {
+  .state { grid-template-columns: minmax(0, 1fr); gap: 24px; min-height: 0; padding-top: 8px; }
+  .state-art { aspect-ratio: 16 / 9; border-radius: 24px; }
+  .state-art svg { width: 52%; }
+}
