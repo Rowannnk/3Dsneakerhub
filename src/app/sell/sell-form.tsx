@@ -59,7 +59,8 @@ export function SellForm() {
 
   const ready = VIEWS.every((v) => photos[v]);
   const added = VIEWS.filter((v) => photos[v]).length;
-  const cover = VIEWS.map((v) => photos[v]).find(Boolean);
+  // Listings use the right photo as their cover.
+  const cover = photos.right ?? VIEWS.map((v) => photos[v]).find(Boolean);
   const price = Number(fields.price_thb);
 
   function addPhotosTo(body: FormData) {

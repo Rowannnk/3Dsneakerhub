@@ -28,7 +28,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             ) : (
               <Link href="/sign-in">Sign in</Link>
             )}
-            <Link href="/sell" className="button">Sell a pair</Link>
+            <Link href="/sell" className="button">Sell<span className="wide-only">&nbsp;a pair</span></Link>
           </nav>
         </header>
         <main>{children}</main>

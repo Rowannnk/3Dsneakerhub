@@ -25,13 +25,8 @@ export default async function MyListings() {
   }
   return (
     <>
-      <div className="my-head">
-        <div>
-          <h1>My listings</h1>
-          <p className="muted">{listings.length} {listings.length === 1 ? "pair" : "pairs"}</p>
-        </div>
-        <Link href="/sell" className="button">Sell a pair</Link>
-      </div>
+      <h1>My listings</h1>
+      <p className="muted">{listings.length} {listings.length === 1 ? "pair" : "pairs"}</p>
       <ListingGrid
         listings={listings}
         footer={(l) => (

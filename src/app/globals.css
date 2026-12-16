@@ -27,7 +27,7 @@ main { max-width: 1240px; margin: 0 auto; padding: 32px 24px 80px; }
 
 .site-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 1240px; margin: 0 auto; padding: 16px 24px; }
 .site-header nav { display: flex; align-items: center; gap: 20px; }
-.site-header nav a:not(.button) { text-decoration: none; }
+.site-header a:not(.button) { display: flex; align-items: center; min-height: 44px; text-decoration: none; }
 .logo { font-size: 1.375rem; font-weight: 600; font-stretch: 80%; text-decoration: none; }
 .button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: var(--ink); color: #fff; font-weight: 600; text-decoration: none; cursor: pointer; transition: background-color .15s var(--ease), transform .15s var(--ease); }
 .button:active { transform: scale(.98); }
@@ -113,6 +113,7 @@ input:not([type="radio"], [type="file"]), select, textarea { width: 100%; min-he
   main { padding: 20px 16px 64px; }
   .site-header { padding: 12px 16px; flex-wrap: wrap; }
   .site-header nav { gap: 14px; }
+  .wide-only { display: none; }
   .detail { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .grid { grid-template-columns: 1fr 1fr; gap: 12px; }
   .card { padding: 8px 8px 12px; border-radius: 16px; }
