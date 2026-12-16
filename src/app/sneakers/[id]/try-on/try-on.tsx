@@ -1,12 +1,16 @@
 "use client";
 import "./try-on.css";
 import { useRef, useState } from "react";
+import { formatPrice } from "@/lib/catalog";
+import { Shoe3d } from "@/components/shoe-3d";
 import { CameraError, startTryOn } from "./foot-tracking";
 import { drawSkeleton } from "./skeleton";
 
-type Props = { listingId: string; title: string; modelUrl: string; isSample: boolean; debug: boolean };
+type Props = { listingId: string; title: string; sizeUs: number; priceThb: number; modelUrl: string; isSample: boolean; debug: boolean };
 
-export function TryOn({ listingId, title, modelUrl, isSample, debug }: Props) {
+const STEPS = ["Stand with your toes pointing away from you", "Hold the phone so your feet are near the middle of the screen", "Use good light, and lift long trousers above the ankle"];
+
+export function TryOn({ listingId, title, sizeUs, priceThb, modelUrl, isSample, debug }: Props) {
   const video = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const skeleton = useRef<HTMLCanvasElement>(null);
@@ -16,6 +20,7 @@ export function TryOn({ listingId, title, modelUrl, isSample, debug }: Props) {
   const [error, setError] = useState("");
 
   async function start() {
+    // Leaving "intro" unmounts the preview shoe, so two 3D renderers never run at once.
     setState("loading");
     setError("");
     try {
@@ -36,19 +41,42 @@ export function TryOn({ listingId, title, modelUrl, isSample, debug }: Props) {
       <canvas ref={video} />
       <canvas ref={overlay} />
       <canvas ref={skeleton} hidden={!showSkeleton} />
-      {state !== "running" && (
-        <div className="try-on-intro">
-          <h1>Try on {title}</h1>
-          <p>Stand up and point your phone&apos;s back camera down at your feet. Good light helps, and so does lifting long trousers above the ankle.</p>
-          <p>The video stays on your phone. This shows the look, not whether the size fits.</p>
-          {error && <p className="error" role="alert">{error}</p>}
-          <button className="button" onClick={start} disabled={state === "loading"}>{state === "loading" ? "Loading…" : "Start camera"}</button>
+      {state === "intro" && (
+        <div className="try-on-screen">
+          <div className="try-on-pair">
+            <div className="panel" />
+            <Shoe3d src={modelUrl} alt={`3D preview of ${title}`} />
+          </div>
+          <div className="try-on-copy">
+            <h1>Try on {title}</h1>
+            <ol className="try-on-steps">
+              {STEPS.map((step) => <li key={step}>{step}</li>)}
+            </ol>
+            <p className="muted">The video stays on your phone. This shows the look, not whether the size fits.</p>
+            {error && <p className="error try-on-error" role="alert">{error}</p>}
+            <button className="button" onClick={start}>Start camera</button>
+          </div>
+        </div>
+      )}
+      {state === "loading" && (
+        <div className="try-on-screen try-on-wait" role="status">
+          <h1>Getting your camera ready</h1>
+          <p className="muted">If your phone asks, allow camera access. Loading the shoe can take a moment.</p>
+          <span className="try-on-track" aria-hidden />
+          <button className="button" disabled>Loading…</button>
         </div>
       )}
       {state === "running" && (
-        <p className="try-on-hint" role="status">
-          {feet ? (isSample ? "Sample shoe, not this pair" : "Shows the look, not the fit") : "Point the camera at your feet"}
-        </p>
+        <div className="try-on-bar">
+          <div className="try-on-name">
+            <strong>{title}</strong>
+            <span className="muted">US {sizeUs}{isSample && ", sample 3D shoe"}</span>
+          </div>
+          <span className="try-on-price">{formatPrice(priceThb)}</span>
+          <p className="try-on-hint" role="status" data-found={feet > 0 || undefined}>
+            {feet ? (isSample ? "Sample shoe, not this pair" : "Shows the look, not the fit") : "Point the camera at your feet"}
+          </p>
+        </div>
       )}
       {debug && state === "running" && (
         <button className="button light try-on-debug" onClick={() => setShowSkeleton(!showSkeleton)}>{showSkeleton ? "Hide points" : "Show points"}</button>
