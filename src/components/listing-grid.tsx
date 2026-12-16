@@ -4,6 +4,8 @@ import { ViewTransition } from "react";
 import { CONDITIONS, formatPrice } from "@/lib/catalog";
 import type { ListingCard } from "@/lib/listings";
 
+const TAGS: Partial<Record<ListingCard["status"], string>> = { sold: "Sold", held: "On hold", off: "Off sale" };
+
 export function ListingGrid({ listings, footer }: { listings: ListingCard[]; footer?: (l: ListingCard) => React.ReactNode }) {
   return (
     <ul className="grid">
@@ -14,7 +16,7 @@ export function ListingGrid({ listings, footer }: { listings: ListingCard[]; foo
               <ViewTransition name={`shoe-${l.id}`} share="shoe" default="none">
                 <Image src={`/files/${l.cutout ?? l.cover}`} alt="" width={640} height={480} />
               </ViewTransition>
-              {l.status === "sold" ? <span className="tag">Sold</span> : l.has_3d && <span className="tag">3D</span>}
+              {TAGS[l.status] ? <span className="tag">{TAGS[l.status]}</span> : l.has_3d && <span className="tag">3D</span>}
             </span>
             <span className="card-title">{l.brand} {l.model}</span>
             <span className="muted">US {Number(l.size_us)}, {CONDITIONS[l.condition].toLowerCase()}</span>

@@ -4,6 +4,11 @@ import { useActionState, useState } from "react";
 import { authenticate } from "../actions";
 import { AuthArt } from "./auth-art";
 
+const REASONS: Record<string, string> = {
+  "/sell": "You need an account to sell a pair.",
+  "/checkout": "You need an account to buy, so you can follow your order.",
+};
+
 export function AuthForm({ next }: { next: string }) {
   const [creating, setCreating] = useState(false);
   const [state, action, pending] = useActionState(authenticate, null);
@@ -11,7 +16,7 @@ export function AuthForm({ next }: { next: string }) {
     <div className="auth">
       <div className="auth-card">
         <h1>{creating ? "Create your account" : "Sign in"}</h1>
-        <p className="muted">{next === "/sell" ? "You need an account to sell a pair." : "Sell a pair, or manage the ones you've listed."}</p>
+        <p className="muted">{REASONS[next] ?? "Buy, sell and follow your orders."}</p>
         <form action={action} className="stack">
           <input type="hidden" name="next" value={next} />
           <input type="hidden" name="mode" value={creating ? "create" : "sign-in"} />

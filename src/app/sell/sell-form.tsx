@@ -149,7 +149,7 @@ export function SellForm() {
             <datalist id="brand-names">{BRANDS.map((b) => <option key={b.name} value={b.name} />)}</datalist>
             <label>Model<input {...field("model")} required maxLength={80} /></label>
             <label>US size<input {...field("size_us")} type="number" step={0.5} min={1} max={20} required /></label>
-            <label>Price (฿)<input {...field("price_thb")} type="number" min={1} step={1} required /></label>
+            <label>Price (฿)<input {...field("price_thb")} type="number" min={10} max={900000} step={1} required /></label>
           </div>
         </section>
         <section className="sell-card">

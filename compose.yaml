@@ -25,6 +25,17 @@ services:
       test: ["CMD", "nc", "-z", "127.0.0.1", "5436"]
       interval: 1s
       retries: 30
+  stripe:
+    image: node:22-alpine
+    command: node --watch /app/stripe.mjs
+    ports: ["127.0.0.1:5438:5438"]
+    volumes:
+      - ./fake/stripe.mjs:/app/stripe.mjs:ro
+    init: true
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "5438"]
+      interval: 1s
+      retries: 30
   files:
     image: rustfs/rustfs:1.0.7
     environment:

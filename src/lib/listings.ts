@@ -1,8 +1,13 @@
 import "server-only";
+import type postgres from "postgres";
 import { z } from "zod";
 import { BRANDS } from "./brands";
 import { CONDITION_KEYS, type Condition, type View } from "./catalog";
+import { settleExpired } from "./checkout";
 import { sql } from "./db";
+
+// "held" while someone is paying, "off" when the seller took it off sale.
+export type PairStatus = "active" | "held" | "sold" | "off";
 
 export type ListingCard = {
   id: string;
@@ -11,13 +16,14 @@ export type ListingCard = {
   size_us: string;
   price_thb: number;
   condition: Condition;
-  status: "active" | "sold";
+  status: PairStatus;
   cover: string;
   cutout: string | null;
   has_3d: boolean;
+  has_orders: boolean;
 };
 
-export type ListingDetail = Omit<ListingCard, "cover" | "cutout" | "has_3d"> & {
+export type ListingDetail = Omit<ListingCard, "cover" | "cutout" | "has_3d" | "has_orders"> & {
   description: string;
   seller_id: string;
   seller_name: string;
@@ -38,8 +44,12 @@ const filtersSchema = z.object({
 export type Filters = z.infer<typeof filtersSchema>;
 export const parseFilters = (input: unknown): Filters => filtersSchema.parse(input);
 
+const status = sql`coalesce((select reason from taken_pairs t where t.listing_id = l.id), l.status) as status`;
+const onSale = sql`l.status = 'active' and not exists (select 1 from taken_pairs t where t.listing_id = l.id)`;
+
 const card = sql`
-  l.id, l.brand, l.model, l.size_us, l.price_thb, l.condition, l.status, l.cutout,
+  l.id, l.brand, l.model, l.size_us, l.price_thb, l.condition, ${status}, l.cutout,
+  exists (select 1 from orders o where o.listing_id = l.id) as has_orders,
   (select file from photos p where p.listing_id = l.id and p.view = 'right') as cover,
   exists (select 1 from models_3d m where m.listing_id = l.id and m.status = 'ready') as has_3d`;
 
@@ -47,7 +57,7 @@ export function searchListings(f: Filters) {
   const words = f.q.split(/\s+/).filter(Boolean).map((w) => `%${w.replace(/[\\%_]/g, "\\$&")}%`);
   return sql<ListingCard[]>`
     select ${card} from listings l
-    where l.status = 'active'
+    where ${onSale}
       ${words.length ? sql`and (l.brand || ' ' || l.model) ilike all (${words}::text[])` : sql``}
       ${f.brand ? sql`and l.brand = ${f.brand}` : sql``}
       ${f.size ? sql`and l.size_us = ${f.size}` : sql``}
@@ -63,14 +73,14 @@ export async function featuredListing(): Promise<Featured | null> {
   const [row] = await sql<Featured[]>`
     select ${card}, m.url as model_url, m.is_sample
     from listings l join models_3d m on m.listing_id = l.id
-    where l.status = 'active' and m.status = 'ready'
+    where ${onSale} and m.status = 'ready'
     order by m.is_sample, l.created_at desc limit 1`;
   return row ?? null;
 }
 
 export async function filterOptions() {
   const rows = await sql<{ brand: string; size_us: string }[]>`
-    select distinct brand, size_us from listings where status = 'active'`;
+    select distinct l.brand, l.size_us from listings l where ${onSale}`;
   return {
     brands: [...new Set(rows.map((r) => r.brand))].sort(),
     sizes: [...new Set(rows.map((r) => Number(r.size_us)))].sort((a, b) => a - b),
@@ -80,7 +90,7 @@ export async function filterOptions() {
 /** How many pairs each brand has for sale. Known brands stay listed at zero, and brands sellers typed themselves come last. */
 export async function brandCounts() {
   const rows = await sql<{ brand: string; pairs: number }[]>`
-    select brand, count(*)::int as pairs from listings where status = 'active' group by brand order by brand`;
+    select l.brand, count(*)::int as pairs from listings l where ${onSale} group by l.brand order by l.brand`;
   const pairs = new Map(rows.map((r) => [r.brand, r.pairs]));
   const known = BRANDS.map((b) => ({ ...b, pairs: pairs.get(b.name) ?? 0 }));
   const others = rows.filter((r) => !BRANDS.some((b) => b.name === r.brand)).map((r) => ({ name: r.brand, logo: undefined, pairs: r.pairs }));
@@ -104,11 +114,15 @@ export type CartPair = {
 /** Answers for every id, in the same order, also when the pair no longer exists. */
 export async function cartPairs(ids: string[], buyerId?: string): Promise<CartPair[]> {
   const known = ids.filter((id) => z.uuid().safeParse(id).success);
-  const rows = await sql<(ListingCard & { seller_id: string })[]>`select ${card}, l.seller_id from listings l where l.id = any(${known}::uuid[])`;
+  const rows = await sql<(ListingCard & { seller_id: string; mine: boolean })[]>`
+    select ${card}, l.seller_id,
+      exists (select 1 from taken_pairs t where t.listing_id = l.id and t.reason = 'held' and t.buyer_id = ${buyerId ?? null}) as mine
+    from listings l where l.id = any(${known}::uuid[])`;
   return ids.map((id) => {
     const row = rows.find((r) => r.id === id);
     if (!row) return { id, title: "A pair that was removed", state: "gone", price_thb: 0, size_us: "", condition: null, cover: null };
-    const state = row.seller_id === buyerId ? "own" : row.status === "active" ? "available" : "gone";
+    // A pair this buyer is already paying for is still theirs to pay for.
+    const state = row.seller_id === buyerId ? "own" : row.status === "active" || row.mine ? "available" : "gone";
     return { id, title: `${row.brand} ${row.model}`, state, price_thb: row.price_thb, size_us: row.size_us, condition: row.condition, cover: row.cutout ?? row.cover };
   });
 }
@@ -116,7 +130,7 @@ export async function cartPairs(ids: string[], buyerId?: string): Promise<CartPa
 export async function getListing(id: string): Promise<ListingDetail | null> {
   if (!z.uuid().safeParse(id).success) return null;
   const [row] = await sql<Omit<ListingDetail, "photos" | "defects">[]>`
-    select l.id, l.brand, l.model, l.size_us, l.price_thb, l.condition, l.status, l.description, l.ai_condition,
+    select l.id, l.brand, l.model, l.size_us, l.price_thb, l.condition, ${status}, l.description, l.ai_condition,
            l.seller_id, u.name as seller_name, u.email as seller_email
     from listings l join users u on u.id = l.seller_id where l.id = ${id}`;
   if (!row) return null;
@@ -126,4 +140,16 @@ export async function getListing(id: string): Promise<ListingDetail | null> {
     sql<ListingDetail["defects"]>`select id, view, note, source from defects where listing_id = ${id} order by source = 'ai_disputed', source = 'seller'`,
   ]);
   return { ...row, photos: [...photos], defects: [...defects] };
+}
+
+/** Changes a seller's own listing, but never while someone is paying for it or after it's sold. */
+export async function changeListing(id: string, sellerId: string, change: (tx: postgres.TransactionSql) => Promise<unknown>): Promise<boolean> {
+  await settleExpired([id]);
+  return sql.begin(async (tx) => {
+    const [own] = await tx`select 1 from listings where id = ${id} and seller_id = ${sellerId} for update`;
+    const [live] = await tx`select 1 from orders where listing_id = ${id} and status in ('held', 'paid', 'shipped', 'received')`;
+    if (!own || live) return false;
+    await change(tx);
+    return true;
+  });
 }

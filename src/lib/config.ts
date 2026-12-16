@@ -15,6 +15,10 @@ export const databaseUrl = isVercel ? need("DATABASE_URL") : (process.env.DATABA
 // An online database with files on this computer would give a live site with no photos, so a missing setting stops everything.
 const isOnline = isVercel || !["127.0.0.1", "localhost"].includes(new URL(databaseUrl).hostname);
 
+// Only test keys work, so this app can never take real money.
+export const stripeKey = process.env.STRIPE_SECRET_KEY || null;
+if (stripeKey && !/^(sk|rk)_test_/.test(stripeKey)) throw new Error("STRIPE_SECRET_KEY must be a test key. It starts with sk_test_.");
+
 // The names Neon uses for its storage settings.
 export const storage =
   isOnline || process.env.AWS_ENDPOINT_URL_S3

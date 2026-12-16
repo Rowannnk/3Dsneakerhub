@@ -16,3 +16,7 @@
   .lines img, .line-blank { width: 80px; height: 72px; }
   .summary { position: static; padding: 20px; }
 }
+.order-lines { margin-top: 24px; }
+.order-lines [data-todo] { color: var(--accent); font-weight: 600; }
+.order-photo { display: block; overflow: hidden; }
+.order-photo img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; }

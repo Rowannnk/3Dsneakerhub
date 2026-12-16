@@ -11,6 +11,12 @@ import { Make3d } from "./make-3d";
 import { PairTabs } from "./pair-tabs";
 import { Viewer } from "./viewer";
 
+const NOT_FOR_SALE = {
+  sold: "This pair has been sold.",
+  held: "Someone is paying for this pair. If they don't finish, it's back on sale within 30 minutes.",
+  off: "The seller has taken this pair off sale.",
+};
+
 type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -76,8 +82,8 @@ export default async function SneakerPage({ params }: Props) {
         <div className="info">
           <p className="price">{formatPrice(listing.price_thb)}</p>
           <div className="actions">
-            {listing.status === "sold" ? (
-              <p className="notice">This pair has been sold.</p>
+            {listing.status !== "active" ? (
+              <p className="notice">{NOT_FOR_SALE[listing.status]}</p>
             ) : !isOwner && <CartButton id={id} />}
             {/* A full page load, so the camera page starts clean. */}
             {model.status === "ready" && <a className="button light" href={`/sneakers/${id}/try-on`}><Icon name="scan" />Try on your feet</a>}

@@ -13,7 +13,7 @@ const listingSchema = z.object({
   brand: z.string().trim().min(1, "Enter the brand.").max(40).transform(brandName),
   model: z.string().trim().min(1, "Enter the model.").max(80),
   size_us: z.coerce.number("Enter a US size.").min(1, "Enter a US size.").max(20, "Enter a US size up to 20.").multipleOf(0.5, "Use whole or half sizes."),
-  price_thb: z.coerce.number("Enter a price.").int("Use a whole number for the price.").min(1, "Enter a price.").max(10_000_000),
+  price_thb: z.coerce.number("Enter a price.").int("Use a whole number for the price.").min(10, "The lowest price is ฿10.").max(900_000, "The highest price is ฿900,000."),
   condition: z.enum(CONDITION_KEYS, "Choose a condition."),
   description: z.string().trim().max(1000),
   // Positions of AI findings the seller says are wrong.

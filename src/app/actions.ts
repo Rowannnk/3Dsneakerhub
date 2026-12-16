@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { checkPassword, clearFailures, currentUser, endSession, hashPassword, isBlocked, recordFailure, startSession } from "@/lib/auth";
 import { sql } from "@/lib/db";
+import { changeListing } from "@/lib/listings";
+import { safePath } from "@/lib/next-path";
 import { deleteFiles } from "@/lib/storage";
 import { requestModel, type RequestResult } from "@/lib/model-3d";
 
@@ -38,7 +40,7 @@ export async function authenticate(_: AuthState, form: FormData): Promise<AuthSt
     await clearFailures(email);
     await startSession(user.id);
   }
-  redirect(form.get("next") === "/sell" ? "/sell" : "/my");
+  redirect(safePath(form.get("next")));
 }
 
 export async function signOut() {
@@ -56,21 +58,25 @@ async function ownListing(form: FormData) {
 }
 
 export async function setStatus(form: FormData) {
-  const { id } = await ownListing(form);
-  const status = z.enum(["active", "sold"]).parse(form.get("status"));
-  await sql`update listings set status = ${status} where id = ${id}`;
+  const { id, userId } = await ownListing(form);
+  const status = z.enum(["active", "off"]).parse(form.get("status"));
+  await changeListing(id, userId, (tx) => tx`update listings set status = ${status} where id = ${id}`);
   revalidatePath("/", "layout");
 }
 
 export async function deleteListing(form: FormData) {
-  const { id } = await ownListing(form);
-  const files = await sql.begin(async (tx) => {
+  const { id, userId } = await ownListing(form);
+  let files: string[] = [];
+  await changeListing(id, userId, async (tx) => {
+    // Buyers still need to see what they bought.
+    const [ordered] = await tx`select 1 from orders where listing_id = ${id}`;
+    if (ordered) return;
     const rows = await tx<{ file: string }[]>`
       select file from photos where listing_id = ${id}
       union all select cutout from listings where id = ${id} and cutout is not null
       union all select replace(url, '/files/', '') from models_3d where listing_id = ${id} and url like '/files/%'`;
     await tx`delete from listings where id = ${id}`;
-    return rows.map((r) => r.file);
+    files = rows.map((r) => r.file);
   });
   await deleteFiles(files);
   revalidatePath("/", "layout");
