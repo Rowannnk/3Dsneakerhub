@@ -12,6 +12,12 @@ import { ActionForm } from "./order-actions";
 
 export const metadata: Metadata = { title: "Order" };
 
+const REFUNDS = {
+  done: (amount: string) => `${amount} went back to the buyer's card. Banks can take 5 to 10 days to show it.`,
+  pending: (amount: string) => `${amount} is on its way back to the buyer's card.`,
+  failed: (amount: string) => `${amount} couldn't be sent back to the buyer's card.`,
+};
+
 const day = (date: Date) => date.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Bangkok" });
 
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
@@ -37,6 +43,13 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             <ol className="progress">
               {steps.map(([name, date]) => <li key={name} data-done={date ? "" : undefined}><strong>{name}</strong>{date && <span>{day(date)}</span>}</li>)}
             </ol>
+          )}
+          {order.refund_status && (
+            <section className="summary">
+              <h2>Refund</h2>
+              <p>{REFUNDS[order.refund_status](formatPrice(order.price_thb + order.shipping_thb))}</p>
+              {can.includes("retry_refund") && <ActionForm orderId={id} action="retry_refund" label="Try the refund again" />}
+            </section>
           )}
           {order.tracking && (
             <section className="summary">
@@ -78,6 +91,10 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             <dt>Shipping</dt><dd>{formatPrice(order.shipping_thb)}</dd>
             <dt>Total</dt><dd>{formatPrice(order.price_thb + order.shipping_thb)}</dd>
           </dl>
+          {can.includes("cancel") && (
+            <ActionForm orderId={id} action="cancel" label="Cancel and refund" light
+              confirmText={as === "seller" ? "Cancel this sale? The buyer gets all their money back, and the pair goes off sale." : "Cancel this order? You get all your money back, and the pair goes back on sale."} />
+          )}
           {as === "seller" && !ended && <p className="muted">Payout pending. SneakerX is a demo, so sellers aren&apos;t paid real money.</p>}
         </aside>
       </div>

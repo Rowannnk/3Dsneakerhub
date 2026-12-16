@@ -52,3 +52,14 @@ export async function closePayment(sessionId: string) {
     if (!(error instanceof Stripe.errors.StripeInvalidRequestError)) throw error;
   }
 }
+
+export type RefundStatus = "pending" | "done" | "failed";
+const refundStatus = (status: string | null): RefundStatus =>
+  status === "succeeded" ? "done" : status === "failed" || status === "canceled" ? "failed" : "pending";
+
+export async function createRefund(paymentIntent: string, thb: number, idempotencyKey: string) {
+  const refund = await client().refunds.create({ payment_intent: paymentIntent, amount: toStripe(thb) }, { idempotencyKey });
+  return { id: refund.id, status: refundStatus(refund.status) };
+}
+
+export const readRefund = async (id: string) => refundStatus((await client().refunds.retrieve(id)).status);

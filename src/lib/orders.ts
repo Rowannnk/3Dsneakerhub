@@ -2,6 +2,8 @@ import "server-only";
 import { z } from "zod";
 import type { Condition } from "./catalog";
 import { sql } from "./db";
+import { sendRefund } from "./refunds";
+import type { RefundStatus } from "./stripe";
 
 export type OrderStatus = "paid" | "shipped" | "received" | "cancelled" | "refunded";
 
@@ -30,6 +32,8 @@ export type Order = OrderLine & {
   paid_at: Date;
   shipped_at: Date | null;
   received_at: Date | null;
+  refund_id: string | null;
+  refund_status: RefundStatus | null;
 };
 
 // A pair counts as received 14 days after it ships, even if the buyer forgets to say so.
@@ -61,7 +65,8 @@ export async function getOrder(id: string, userId: string): Promise<Order | null
   const [order] = await sql<Order[]>`
     select ${line}, o.condition, o.buyer_id, o.seller_id, b.name as buyer_name, s.name as seller_name,
            c.name, c.phone, c.address, o.courier, o.tracking, o.paid_at, o.shipped_at,
-           case when ${arrived} then o.shipped_at + interval '14 days' else o.received_at end as received_at
+           case when ${arrived} then o.shipped_at + interval '14 days' else o.received_at end as received_at,
+           o.refund_id, o.refund_status
     from orders o join listings l on l.id = o.listing_id join checkouts c on c.id = o.checkout_id
       join users b on b.id = o.buyer_id join users s on s.id = o.seller_id
     where o.id = ${id} and ${userId} in (o.buyer_id, o.seller_id) and o.status <> 'held'`;
@@ -75,14 +80,17 @@ export const actionSchema = z.discriminatedUnion("do", [
     tracking: z.string().trim().min(1, "Enter the tracking number.").max(60),
   }),
   z.object({ do: z.literal("confirm") }),
+  z.object({ do: z.literal("cancel") }),
+  z.object({ do: z.literal("retry_refund") }),
 ]);
 export type OrderAction = z.infer<typeof actionSchema>;
 
 /** What this person can do now. The page shows these, and `act` allows nothing else. */
 export function allowedActions(order: Order, userId: string): OrderAction["do"][] {
   const isSeller = order.seller_id === userId;
-  if (isSeller && order.status === "paid") return ["ship"];
+  if (order.status === "paid") return isSeller ? ["ship", "cancel"] : ["cancel"];
   if (!isSeller && order.status === "shipped") return ["confirm"];
+  if (order.refund_status === "failed" || (order.refund_status === "pending" && !order.refund_id)) return ["retry_refund"];
   return [];
 }
 
@@ -99,6 +107,20 @@ export async function act(orderId: string, userId: string, action: OrderAction):
                              where id = ${orderId} and status = 'paid'`;
       return done.count ? null : TOO_LATE;
     }
+    case "cancel": {
+      const done = await sql.begin(async (tx) => {
+        const ended = await tx`update orders set status = 'cancelled', ended_at = now(), refund_status = 'pending' where id = ${orderId} and status = 'paid'`;
+        // A seller who cancels doesn't have the pair to sell.
+        if (ended.count && order.seller_id === userId) await tx`update listings set status = 'off' where id = ${order.listing_id}`;
+        return ended;
+      });
+      if (!done.count) return TOO_LATE;
+      await sendRefund(sql, orderId);
+      return null;
+    }
+    case "retry_refund":
+      await sendRefund(sql, orderId);
+      return null;
     case "confirm": {
       const done = await sql`update orders set status = 'received', received_at = now() where id = ${orderId} and status = 'shipped'`;
       return done.count ? null : TOO_LATE;
