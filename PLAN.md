@@ -48,6 +48,7 @@ Patrick doesn't have enough used pairs. So the condition check ships without a m
 ### Phase 5. Ready for strangers
 - Delete a listing, a friendly error page, secure cookies, limits on sign-in attempts, a private demo password.
 - Test on a real iPhone, including HEIC photos.
+- Take the tracking points off the try-on screen, or hide them by default (`skeleton.ts`).
 - 3 to 5 people try to sell and to buy. Write down what confused them and fix the worst items. Use this for the "what changed after testing" slide, together with Session 11 feedback.
 - Check: someone new lists a pair without help.
 

@@ -12,6 +12,9 @@ const SCRIPTS = ["WebARRocksHand.js", "three.min.js", "GLTFLoader.js", "HandTrac
 const SHOE = { length: 1.3, centerX: -0.025, centerY: 0.044, soleZ: -0.289 };
 const OCCLUDER = { scale: 0.95, y: -0.02 };
 
+/** One tracked foot. The library was made for hands first, hence the name. Landmarks run from -1 to 1 across the screen. */
+export type Foot = { isDetected: boolean; detected: number; isRightHand: boolean; landmarks: [number, number][] };
+
 export class CameraError extends Error {}
 
 function loadScript(name: string) {
@@ -75,7 +78,7 @@ function fitShoe(scene: any) {
 }
 
 /** Starts the camera and puts the shoe on up to two feet. */
-export async function startTryOn(options: { modelUrl: string; video: HTMLCanvasElement; overlay: HTMLCanvasElement; onFeet: (count: number) => void }) {
+export async function startTryOn(options: { modelUrl: string; video: HTMLCanvasElement; overlay: HTMLCanvasElement; onFeet: (feet: Foot[]) => void }) {
   const { modelUrl, video, overlay, onFeet } = options;
   if (!navigator.mediaDevices?.getUserMedia) throw new CameraError("The camera only works on a secure (https) page.");
   for (const name of SCRIPTS) await loadScript(name);
@@ -111,7 +114,7 @@ export async function startTryOn(options: { modelUrl: string; video: HTMLCanvasE
     maxHandsDetected: 2,
     stabilizationSettings: { NNSwitchMask: { isRightHand: false, isFlipped: false } },
     landmarksStabilizerSpec: { minCutOff: 0.001, beta: 5 },
-    callbackTrack: (feet: { isDetected: boolean }[]) => onFeet(feet.filter((f) => f.isDetected).length),
+    callbackTrack: (feet: Foot[]) => onFeet(feet.filter((f) => f.isDetected)),
   }).catch((reason: unknown) => {
     throw reason === "WEBCAM_UNAVAILABLE"
       ? new CameraError("We couldn't use your camera. Allow camera access for this site, then try again.")

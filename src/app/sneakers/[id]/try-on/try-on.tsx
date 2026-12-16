@@ -1,12 +1,15 @@
 "use client";
 import { useRef, useState } from "react";
 import { CameraError, startTryOn } from "./foot-tracking";
+import { drawSkeleton } from "./skeleton";
 
 type Props = { listingId: string; title: string; modelUrl: string; isSample: boolean };
 
 export function TryOn({ listingId, title, modelUrl, isSample }: Props) {
   const video = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
+  const skeleton = useRef<HTMLCanvasElement>(null);
+  const [showSkeleton, setShowSkeleton] = useState(true);
   const [state, setState] = useState<"intro" | "loading" | "running">("intro");
   const [feet, setFeet] = useState(0);
   const [error, setError] = useState("");
@@ -15,7 +18,10 @@ export function TryOn({ listingId, title, modelUrl, isSample }: Props) {
     setState("loading");
     setError("");
     try {
-      await startTryOn({ modelUrl, video: video.current!, overlay: overlay.current!, onFeet: setFeet });
+      await startTryOn({ modelUrl, video: video.current!, overlay: overlay.current!, onFeet: (found) => {
+        setFeet(found.length);
+        if (skeleton.current) drawSkeleton(skeleton.current, found);
+      } });
       setState("running");
     } catch (e) {
       console.error(e);
@@ -28,6 +34,7 @@ export function TryOn({ listingId, title, modelUrl, isSample }: Props) {
     <div className="try-on">
       <canvas ref={video} />
       <canvas ref={overlay} />
+      <canvas ref={skeleton} hidden={!showSkeleton} />
       {state !== "running" && (
         <div className="try-on-intro">
           <h1>Try on {title}</h1>
@@ -41,6 +48,9 @@ export function TryOn({ listingId, title, modelUrl, isSample }: Props) {
         <p className="try-on-hint" role="status">
           {feet ? (isSample ? "Sample shoe, not this pair" : "Shows the look, not the fit") : "Point the camera at your feet"}
         </p>
+      )}
+      {state === "running" && (
+        <button className="button light try-on-debug" onClick={() => setShowSkeleton(!showSkeleton)}>{showSkeleton ? "Hide points" : "Show points"}</button>
       )}
       {/* A full page load, so leaving always turns the camera off. */}
       <a className="button light try-on-close" href={`/sneakers/${listingId}`}>Close</a>

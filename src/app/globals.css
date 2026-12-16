@@ -110,3 +110,4 @@ input:not([type="radio"], [type="file"]), select, textarea { width: 100%; min-he
 .try-on-intro { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 16px; max-width: 520px; margin: auto; padding: 72px 24px 24px; background: var(--surface); }
 .try-on-hint { position: absolute; left: 50%; bottom: 32px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 6px; background: var(--ink); color: #fff; }
 .try-on-close { position: absolute; top: 16px; right: 16px; background: #fff; }
+.try-on-debug { position: absolute; top: 16px; left: 16px; background: #fff; }
