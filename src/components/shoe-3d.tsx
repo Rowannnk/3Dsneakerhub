@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 
-type ModelViewer = HTMLElement & { canActivateAR: boolean; activateAR(): Promise<void> };
+type ModelViewer = HTMLElement & { loaded?: boolean; canActivateAR: boolean; activateAR(): Promise<void> };
 
 declare module "react" {
   // eslint-disable-next-line @typescript-eslint/no-namespace -- how React types custom elements
@@ -46,6 +46,8 @@ export function Shoe3d({ src, alt, length = 1, room = false }: Props) {
     };
     if (still) viewer.setAttribute("camera-orbit", orbit(REST));
     viewer.addEventListener("load", onLoad);
+    // A cached model can finish loading before this runs.
+    if (viewer.loaded) onLoad();
     void import("@google/model-viewer");
 
     const follow = (event: PointerEvent) => {
