@@ -1,4 +1,5 @@
 "use client";
+import "./try-on.css";
 import { useRef, useState } from "react";
 import { CameraError, startTryOn } from "./foot-tracking";
 import { drawSkeleton } from "./skeleton";

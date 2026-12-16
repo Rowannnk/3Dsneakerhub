@@ -1,4 +1,5 @@
 "use client";
+import "./sell.css";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CONDITION_KEYS, CONDITIONS, VIEWS, type Condition, type ConditionReport, type View } from "@/lib/catalog";
@@ -124,7 +125,7 @@ export function SellForm() {
         {!report && (
           <>
             <p className="muted">AI can look at your photos and suggest a grade and any wear. It takes up to a minute. Buyers see that the pair was checked.</p>
-            <button type="button" className="button dark" onClick={check} disabled={!ready || checking}>{checking ? "Checking your photos…" : "Check my photos"}</button>
+            <button type="button" className="button" onClick={check} disabled={!ready || checking}>{checking ? "Checking your photos…" : "Check my photos"}</button>
             {!ready && <p className="muted">Add all four photos first.</p>}
             {checkError && <p className="error" role="alert">{checkError}</p>}
           </>

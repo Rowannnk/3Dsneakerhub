@@ -28,9 +28,10 @@ export default async function SneakerPage({ params }: Props) {
       <Viewer listingId={id} title={title} sizeUs={Number(listing.size_us)} photos={listing.photos} model={model} />
       <div className="info">
         <h1>{title}</h1>
+        <p className="muted">US {Number(listing.size_us)}, sold by {listing.seller_name}</p>
         <p className="price">{formatPrice(listing.price_thb)}</p>
-        <p>US {Number(listing.size_us)}, sold by {listing.seller_name}</p>
 
+        <div className="actions">
         {listing.status === "sold" ? (
           <p className="notice">This pair has been sold.</p>
         ) : isOwner ? null : user ? (
@@ -38,6 +39,9 @@ export default async function SneakerPage({ params }: Props) {
         ) : (
           <Link className="button" href="/sign-in">Sign in to contact the seller</Link>
         )}
+          {/* A full page load, so the camera page starts clean. */}
+          {model.status === "ready" && <a className="button light" href={`/sneakers/${id}/try-on`}>Try on your feet</a>}
+        </div>
         {isOwner && <Make3d listingId={id} model={model} />}
 
         <h2>Condition</h2>

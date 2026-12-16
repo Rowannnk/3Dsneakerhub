@@ -54,6 +54,18 @@ export function searchListings(f: Filters) {
     order by l.created_at desc limit 60`;
 }
 
+export type Featured = ListingCard & { model_url: string; is_sample: boolean };
+
+/** The newest pair with a 3D model. A pair's own model wins over the sample shoe. */
+export async function featuredListing(): Promise<Featured | null> {
+  const [row] = await sql<Featured[]>`
+    select ${card}, m.url as model_url, m.is_sample
+    from listings l join models_3d m on m.listing_id = l.id
+    where l.status = 'active' and m.status = 'ready'
+    order by m.is_sample, l.created_at desc limit 1`;
+  return row ?? null;
+}
+
 export async function filterOptions() {
   const rows = await sql<{ brand: string; size_us: string }[]>`
     select distinct brand, size_us from listings where status = 'active'`;
