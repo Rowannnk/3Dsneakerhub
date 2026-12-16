@@ -69,3 +69,4 @@
   .slot[data-filled] .slot-pill { top: 8px; right: 8px; }
   .slot-frame svg { margin-bottom: 22px; }
 }
+.edit-form { max-width: 720px; margin-top: 24px; }

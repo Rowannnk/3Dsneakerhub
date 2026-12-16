@@ -4,11 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ShoeOutline } from "../shoe-outline";
 import { BRANDS } from "@/lib/brands";
+import { WearFields, wearJson, type Defect } from "./wear-fields";
 import { CONDITION_KEYS, CONDITIONS, VIEWS, formatPrice, type Condition, type ConditionReport, type View } from "@/lib/catalog";
 
 const HINTS: Record<View, string> = { front: "Toe facing you", left: "Toe pointing left", back: "Heel facing you", right: "Toe pointing right" };
 type Photo = { blob: Blob; url: string };
-type Defect = { key: number; view: View; note: string };
 
 // Vercel refuses uploads over 4.5 MB, so each of the four photos stays under 1 MB.
 const MAX_PHOTO_BYTES = 1_000_000;
@@ -91,7 +91,7 @@ export function SellForm() {
     if (missing.length) return setError(`Add the missing photos: ${missing.join(", ")}.`);
     const body = addPhotosTo(new FormData(event.currentTarget));
     body.set("disputed", JSON.stringify(disputed));
-    body.set("defects", JSON.stringify(defects.filter((d) => d.note.trim()).map(({ view, note }) => ({ view, note }))));
+    body.set("defects", wearJson(defects));
     setSaving(true);
     setError("");
     try {
@@ -104,9 +104,6 @@ export function SellForm() {
       setSaving(false);
     }
   }
-
-  const update = (key: number, change: Partial<Defect>) =>
-    setDefects((all) => all.map((d) => (d.key === key ? { ...d, ...change } : d)));
 
   return (
     <form onSubmit={publish} className="sell">
@@ -191,18 +188,7 @@ export function SellForm() {
           <div className="wear-box">
             <h3>{report ? "Anything the AI missed" : "Visible wear"}</h3>
             <p className="muted">Point out creases, stains or damage, and which photo shows each one.</p>
-            {defects.map((d) => (
-              <div key={d.key} className="defect-row">
-                <select aria-label="Photo" value={d.view} onChange={(e) => update(d.key, { view: e.target.value as View })}>
-                  {VIEWS.map((v) => <option key={v}>{v}</option>)}
-                </select>
-                <input aria-label="What buyers should know" placeholder="Creasing across the toe" maxLength={200} value={d.note} onChange={(e) => update(d.key, { note: e.target.value })} />
-                <button type="button" className="link" onClick={() => setDefects((all) => all.filter((x) => x.key !== d.key))}>Remove</button>
-              </div>
-            ))}
-            {defects.length < 12 && (
-              <button type="button" className="button light" onClick={() => setDefects((all) => [...all, { key: Date.now(), view: "front", note: "" }])}>Add wear</button>
-            )}
+            <WearFields defects={defects} onChange={setDefects} />
           </div>
           <label>Anything else<textarea name="description" rows={4} maxLength={1000} /></label>
         </section>

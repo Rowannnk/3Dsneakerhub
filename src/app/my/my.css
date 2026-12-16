@@ -2,12 +2,14 @@
 .account .avatar { width: 64px; height: 64px; font-size: 1.5rem; }
 .account > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .my-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.my-actions a.link { display: inline-flex; align-items: center; justify-content: center; }
 .my-actions .link { padding: 0 12px; border-radius: 999px; background: var(--control); font-weight: 600; text-decoration: none; transition: background-color .15s var(--ease); }
 .my-actions .link:hover { background: var(--control-hover); }
-.my-actions form:last-child .link { color: var(--error); }
+.my-actions form + form .link { color: var(--error); }
 @media (max-width: 760px) {
   .my-actions { gap: 6px; margin-top: 8px; padding-top: 8px; }
-  .my-actions form { flex: 1 1 auto; }
-  .my-actions .link { width: 100%; padding: 0 8px; font-size: .875rem; }
+  .my-actions > * { flex: 1 1 auto; }
+  .my-actions form .link { width: 100%; }
+  .my-actions .link { padding: 0 8px; font-size: .875rem; }
 }
 .pills .count { margin-left: 8px; padding: 1px 8px; border-radius: 10px; background: var(--accent); color: #08120e; font-size: .8125rem; }

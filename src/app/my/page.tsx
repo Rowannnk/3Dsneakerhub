@@ -31,6 +31,7 @@ function Listings({ listings }: { listings: ListingCard[] }) {
       listings={listings}
       footer={(l) => l.status !== "held" && l.status !== "sold" && (
         <div className="my-actions">
+          <Link href={`/my/${l.id}/edit`} className="link">Edit</Link>
           <form action={setStatus}>
             <input type="hidden" name="id" value={l.id} />
             <input type="hidden" name="status" value={l.status === "off" ? "active" : "off"} />
