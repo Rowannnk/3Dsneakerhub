@@ -5,7 +5,7 @@ import { currentUser } from "@/lib/auth";
 import { CONDITION_KEYS, CONDITIONS, formatPrice } from "@/lib/catalog";
 import { getListing } from "@/lib/listings";
 import { getModel } from "@/lib/model-3d";
-import { make3d } from "../../actions";
+import { Make3d } from "./make-3d";
 import { Viewer } from "./viewer";
 
 type Props = { params: Promise<{ id: string }> };
@@ -25,7 +25,7 @@ export default async function SneakerPage({ params }: Props) {
 
   return (
     <div className="detail">
-      <Viewer listingId={id} title={title} photos={listing.photos} initialModel={model} />
+      <Viewer listingId={id} title={title} photos={listing.photos} model={model} />
       <div className="info">
         <h1>{title}</h1>
         <p className="price">{formatPrice(listing.price_thb)}</p>
@@ -38,12 +38,7 @@ export default async function SneakerPage({ params }: Props) {
         ) : (
           <Link className="button" href="/sign-in">Sign in to contact the seller</Link>
         )}
-        {isOwner && model.status === "none" && (
-          <form action={make3d}>
-            <input type="hidden" name="id" value={id} />
-            <button className="button">Make a 3D preview</button>
-          </form>
-        )}
+        {isOwner && <Make3d listingId={id} model={model} />}
 
         <h2>Condition</h2>
         <ol className="scale">

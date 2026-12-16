@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { getModel } from "@/lib/model-3d";
+import { refreshModel } from "@/lib/model-3d";
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) return Response.json({ error: "Not found" }, { status: 404 });
-  return Response.json(await getModel(id));
+  return Response.json(await refreshModel(id));
 }

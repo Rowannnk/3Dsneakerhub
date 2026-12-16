@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { checkPassword, currentUser, endSession, hashPassword, startSession } from "@/lib/auth";
 import { sql } from "@/lib/db";
-import { requestModel } from "@/lib/model-3d";
+import { requestModel, type RequestResult } from "@/lib/model-3d";
 
 const credentials = z.object({
   email: z.email("Enter a valid email.").trim().toLowerCase(),
@@ -46,18 +46,25 @@ async function ownListing(form: FormData) {
   const id = z.uuid().parse(form.get("id"));
   const [row] = await sql`select 1 from listings where id = ${id} and seller_id = ${user.id}`;
   if (!row) throw new Error("This listing isn't yours.");
-  return id;
+  return { id, userId: user.id };
 }
 
 export async function setStatus(form: FormData) {
-  const id = await ownListing(form);
+  const { id } = await ownListing(form);
   const status = z.enum(["active", "sold"]).parse(form.get("status"));
   await sql`update listings set status = ${status} where id = ${id}`;
   revalidatePath("/", "layout");
 }
 
-export async function make3d(form: FormData) {
-  const id = await ownListing(form);
-  await requestModel(id);
+const MODEL_ERRORS: Record<Exclude<RequestResult, "started">, string> = {
+  user_limit: "You've reached today's limit for 3D previews. Try again tomorrow.",
+  site_limit: "3D previews are paused for now. Your listing works fine without one.",
+  unavailable: "The 3D service isn't available right now. Try again later.",
+};
+
+export async function make3d(_: string | null, form: FormData): Promise<string | null> {
+  const { id, userId } = await ownListing(form);
+  const result = await requestModel(id, userId);
   revalidatePath(`/sneakers/${id}`);
+  return result === "started" ? null : MODEL_ERRORS[result];
 }

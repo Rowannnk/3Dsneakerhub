@@ -1,4 +1,4 @@
-// Adds a demo seller with three sample listings. Safe to rerun: it replaces the demo seller each time.
+// Adds a demo seller with three sample listings. Safe to rerun: it replaces only the sample listings.
 import { randomBytes, randomUUID, scryptSync } from "node:crypto";
 import { copyFile, mkdir, rm } from "node:fs/promises";
 import postgres from "postgres";
@@ -15,14 +15,18 @@ const listings = [
 ];
 
 await mkdir(uploads, { recursive: true });
-const old = await sql`select p.file from photos p join listings l on l.id = p.listing_id join users u on u.id = l.seller_id where u.email = ${EMAIL}`;
+const old = await sql`
+  with mine as (select l.id from listings l join users u on u.id = l.seller_id where u.email = ${EMAIL} and l.brand = 'Sample')
+  select file from photos where listing_id in (select id from mine)
+  union all select replace(url, '/files/', '') from models_3d where listing_id in (select id from mine) and url like '/files/%'`;
 await Promise.all(old.map(({ file }) => rm(new URL(file, uploads), { force: true })));
 
 await sql.begin(async (tx) => {
-  await tx`delete from users where email = ${EMAIL}`;
   const salt = randomBytes(16).toString("hex");
   const hash = `${salt}:${scryptSync(PASSWORD, salt, 64).toString("hex")}`;
-  const [seller] = await tx`insert into users (email, name, password_hash) values (${EMAIL}, 'Demo seller', ${hash}) returning id`;
+  const [seller] = await tx`insert into users (email, name, password_hash) values (${EMAIL}, 'Demo seller', ${hash})
+    on conflict (email) do update set password_hash = excluded.password_hash returning id`;
+  await tx`delete from listings where seller_id = ${seller.id} and brand = 'Sample'`;
   for (const { look, wear, model3d, ...fields } of listings) {
     const [row] = await tx`insert into listings ${tx({ ...fields, brand: "Sample", seller_id: seller.id, description: "Sample listing with made-up details." })} returning id`;
     for (const view of ["front", "left", "back", "right"]) {

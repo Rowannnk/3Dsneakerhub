@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CONDITION_KEYS, CONDITIONS, VIEWS, type View } from "@/lib/catalog";
 
-const HINTS: Record<View, string> = { front: "Toe facing you", left: "Full left side", back: "Heel facing you", right: "Full right side" };
+const HINTS: Record<View, string> = { front: "Toe facing you", left: "Toe pointing left", back: "Heel facing you", right: "Toe pointing right" };
 type Photo = { blob: Blob; url: string };
 type Defect = { key: number; view: View; note: string };
 
@@ -66,7 +66,7 @@ export function SellForm() {
       <h1>Sell a pair</h1>
       <section>
         <h2>Four photos of one shoe</h2>
-        <p className="muted">Keep the whole shoe in frame on a plain background. These same photos are used for the 3D preview.</p>
+        <p className="muted">Hold the camera low, level with the shoe. Keep the whole shoe in frame on a plain background, and tuck the laces in. The 3D preview is made from these photos.</p>
         <div className="photo-slots">
           {VIEWS.map((view) => (
             <label key={view} className="slot">

@@ -29,7 +29,7 @@ Accounts, selling, search, sneaker page, sample 3D.
 - The raw file is 47 MB. Cutting it to about 90,000 triangles and 2048 px WebP textures gives 2.3 MB with no obvious loss.
 - The AI smooths wear away. Condition must always be judged from the photos, never from the 3D model.
 
-### Phase 2. Real 3D in the app
+### Phase 2. Real 3D in the app (done)
 - `fal.ts`, the fake fal container, and the new 3D job states including failure and retry.
 - Copy each finished model to our own storage. Reject anything that isn't a GLB.
 - Spending limits (see below).
@@ -145,8 +145,8 @@ Rules:
 - A check counts only for the exact photos it saw, matched by `photos_hash`.
 - Several viewers may poll one 3D job. Finishing it twice must give the same result.
 - A job with no answer after 15 minutes becomes failed.
-- Starting limits: 3 models and 10 checks per user per day, plus one daily cap for the whole site.
-- Docker only loads `schema.sql` into an empty database. Finish the schema before Phase 6. Later changes need migration files.
+- Starting limits: 3 models and 10 checks per user per day, plus a total spending cap for the whole site (`AI_BUDGET_USD`, $4 by default).
+- Database changes are numbered files. So `pnpm db:up` also runs `scripts/migrate.mjs`, which applies each new `db/*.sql` file once.
 
 ## fal facts (checked 2026-12-16)
 - `tripo3d/h3.1/multiview-to-3d`: $0.30 with standard textures.

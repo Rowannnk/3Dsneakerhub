@@ -2,7 +2,7 @@ import { z } from "zod";
 import { currentUser } from "@/lib/auth";
 import { CONDITION_KEYS, VIEWS } from "@/lib/catalog";
 import { sql } from "@/lib/db";
-import { deletePhotos, savePhoto } from "@/lib/files";
+import { deleteFiles, savePhoto } from "@/lib/files";
 
 const listingSchema = z.object({
   brand: z.string().trim().min(1, "Enter the brand.").max(40),
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
       const photo = form.get(`photo_${view}`);
       const file = photo instanceof File ? await savePhoto(photo) : null;
       if (!file) {
-        await deletePhotos(saved.map((p) => p.file));
+        await deleteFiles(saved.map((p) => p.file));
         return fail(`Add a JPG, PNG or WebP under 10 MB for the ${view} photo.`);
       }
       saved.push({ view, file });
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
     });
     return Response.json({ id }, { status: 201 });
   } catch (error) {
-    await deletePhotos(saved.map((p) => p.file));
+    await deleteFiles(saved.map((p) => p.file));
     throw error;
   }
 }

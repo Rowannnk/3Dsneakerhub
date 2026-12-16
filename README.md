@@ -1,6 +1,6 @@
 # SneakerX
 
-A marketplace for used sneakers. Everything runs on your own computer, with no outside accounts or keys.
+A marketplace for used sneakers. By default everything runs on your own computer and costs nothing.
 
 ## Run it
 
@@ -8,7 +8,7 @@ You need Docker Desktop, Node 22 and pnpm.
 
 ```sh
 pnpm install
-pnpm db:up   # starts Postgres in Docker on port 5435
+pnpm db:up   # starts Postgres and the fake 3D service in Docker, and updates the database
 pnpm seed    # adds sample listings and a demo seller
 pnpm dev     # http://localhost:3000
 ```
@@ -21,7 +21,19 @@ pnpm dev     # http://localhost:3000
 |---|---|
 | Accounts, listings, wear, search | Real, stored in Postgres |
 | Photos | Real, stored in `data/uploads` |
-| 3D preview | Faked: every pair gets the same sample shoe (`src/lib/model-3d.ts`) |
+| 3D preview | Faked by default: a small local service returns the same sample shoe for every pair (`fake/fal.mjs`) |
+
+## Real 3D models
+
+Each real model costs $0.30 of [fal.ai](https://fal.ai) credit. Put these lines in `.env.local`:
+
+```sh
+FAL_KEY=your-key
+FAL_LIVE=1       # without this, the fake service is used
+AI_BUDGET_USD=4  # total the app may ever spend, 4 if left out
+```
+
+Each person can request 3 models a day. Failed jobs count, because fal may have charged for them.
 
 ## Credits
 
