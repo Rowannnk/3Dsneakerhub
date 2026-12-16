@@ -23,56 +23,74 @@ const orbit = (theta: number) => `${theta}deg 76deg 92%`;
 type Props = {
   src: string;
   alt: string;
+  /** A photo to show until the model is ready, and instead of it if 3D can't run. */
+  photo?: string;
   /** Length in metres. Models are 1 metre long, and AR needs the real size. */
   length?: number;
   /** Lets people walk around it in their room. Leave off where it's only decoration. */
   room?: boolean;
 };
 
-/** A shoe that spins into a tilted pose, turns with the pointer, and straightens when someone drags it. */
-export function Shoe3d({ src, alt, length = 1, room = false }: Props) {
+/** A shoe that spins into a tilted pose, turns with the pointer, and straightens when someone turns it. */
+export function Shoe3d({ src, alt, photo, length = 1, room = false }: Props) {
   const ref = useRef<ModelViewer>(null);
-  const [ready, setReady] = useState(false);
+  const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   const [held, setHeld] = useState(false);
   const [canPlace, setCanPlace] = useState(false);
 
   useEffect(() => {
     const viewer = ref.current!;
+    const listeners = new AbortController();
+    const { signal } = listeners;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (still) viewer.setAttribute("camera-orbit", orbit(REST));
+
+    const onFail = () => setState("failed");
     const onLoad = () => {
-      setReady(true);
+      // The library reports success even when the browser can't draw 3D.
+      if (!document.createElement("canvas").getContext("webgl2")) return onFail();
+      setState("ready");
       setCanPlace(viewer.canActivateAR);
       viewer.setAttribute("camera-orbit", orbit(REST));
     };
-    if (still) viewer.setAttribute("camera-orbit", orbit(REST));
-    viewer.addEventListener("load", onLoad);
+    viewer.addEventListener("load", onLoad, { signal });
+    viewer.addEventListener("error", onFail, { signal });
+    viewer.addEventListener("camera-change", (event) => {
+      if ((event as CustomEvent<{ source: string }>).detail.source === "user-interaction") setHeld(true);
+    }, { signal });
     // A cached model can finish loading before this runs.
     if (viewer.loaded) onLoad();
-    void import("@google/model-viewer");
+    import("@google/model-viewer").catch(() => signal.aborted || onFail());
+    // The library checks for AR in the background, sometimes after the model has loaded.
+    (navigator as Navigator & { xr?: { isSessionSupported(mode: string): Promise<boolean> } }).xr
+      ?.isSessionSupported("immersive-ar").then((ok) => ok && !signal.aborted && setCanPlace(true), () => {});
 
-    const follow = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse" || still || viewer.dataset.held) return;
+    addEventListener("pointermove", (event) => {
+      if (event.pointerType !== "mouse" || event.buttons || still || "held" in viewer.dataset) return;
       viewer.setAttribute("camera-orbit", orbit(REST + (event.clientX / innerWidth - 0.5) * 50));
-    };
-    addEventListener("pointermove", follow);
-    return () => {
-      viewer.removeEventListener("load", onLoad);
-      removeEventListener("pointermove", follow);
-    };
+    }, { signal });
+    return () => listeners.abort();
   }, []);
 
   return (
     <>
+      {photo && state !== "ready" && (
+        <div className="shoe-photo">
+          {/* eslint-disable-next-line @next/next/no-img-element -- swapped for the 3D model within seconds */}
+          <img src={photo} alt={state === "failed" ? alt.replace("3D preview", "Photo") : ""} />
+          <span role="status">{state === "failed" ? "3D can't be shown here, so this is a photo" : "Loading 3D…"}</span>
+        </div>
+      )}
       <model-viewer
-        ref={ref} className="shoe-3d" data-ready={ready || undefined} data-held={held || undefined} onPointerDown={() => setHeld(true)}
+        ref={ref} className="shoe-3d" data-ready={state === "ready" || undefined} data-held={held || undefined}
         src={src} alt={alt} scale={`${length} ${length} ${length}`} ar={room} ar-scale="fixed"
-        camera-controls camera-orbit={orbit(REST - 250)} interpolation-decay="160" disable-zoom={!room}
+        camera-controls camera-orbit={orbit(REST - 250)} interpolation-decay="160" disable-zoom
         interaction-prompt="none" touch-action="pan-y" shadow-intensity="0" exposure="1.1"
       >
         {/* Replaces the library's own button, which would be tilted with the shoe. */}
         <span slot="ar-button" hidden />
       </model-viewer>
-      {room && canPlace && <button className="button light place" onClick={() => ref.current?.activateAR()}>View in your room</button>}
+      {room && canPlace && state === "ready" && <button className="button light place" onClick={() => ref.current?.activateAR()}>View in your room</button>}
     </>
   );
 }

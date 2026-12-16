@@ -56,3 +56,4 @@
   .try-on-bar { animation: none; }
   .try-on-track::after { animation: none; width: 100%; }
 }
+.try-on-sample { font-weight: 600; }

@@ -79,4 +79,4 @@ Foot tracking runs on the phone. No video is sent anywhere.
 `public/try-on` holds [WebAR.rocks.hand](https://github.com/WebAR-rocks/WebAR.rocks.hand) (MIT, see the licence file there) and three.js r131 (MIT).
 
 
-`public/samples/shoe.glb` is [Materials Variants Shoe](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/MaterialsVariantsShoe) from Khronos glTF Sample Assets, licensed CC BY 4.0. The photos in `seed/` are renders of it.
+`public/samples/shoe.glb` is [Materials Variants Shoe](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/MaterialsVariantsShoe) from Khronos glTF Sample Assets, licensed CC BY 4.0. This copy was changed: it keeps one of the three colours, with smaller textures. The photos in `seed/` are renders of the original.

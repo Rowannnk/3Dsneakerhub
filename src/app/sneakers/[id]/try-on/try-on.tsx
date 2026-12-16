@@ -6,11 +6,11 @@ import { Shoe3d } from "@/components/shoe-3d";
 import { CameraError, startTryOn } from "./foot-tracking";
 import { drawSkeleton } from "./skeleton";
 
-type Props = { listingId: string; title: string; sizeUs: number; priceThb: number; modelUrl: string; isSample: boolean; debug: boolean };
+type Props = { listingId: string; title: string; sizeUs: number; priceThb: number; photo: string; modelUrl: string; isSample: boolean; debug: boolean };
 
 const STEPS = ["Stand with your toes pointing away from you", "Hold the phone so your feet are near the middle of the screen", "Use good light, and lift long trousers above the ankle"];
 
-export function TryOn({ listingId, title, sizeUs, priceThb, modelUrl, isSample, debug }: Props) {
+export function TryOn({ listingId, title, sizeUs, priceThb, photo, modelUrl, isSample, debug }: Props) {
   const video = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const skeleton = useRef<HTMLCanvasElement>(null);
@@ -45,10 +45,11 @@ export function TryOn({ listingId, title, sizeUs, priceThb, modelUrl, isSample, 
         <div className="try-on-screen">
           <div className="try-on-pair">
             <div className="panel" />
-            <Shoe3d src={modelUrl} alt={`3D preview of ${title}`} />
+            <Shoe3d src={modelUrl} photo={photo} alt={`3D preview of ${title}`} />
           </div>
           <div className="try-on-copy">
             <h1>Try on {title}</h1>
+            {isSample && <p className="try-on-sample">Sample 3D shoe, not this pair</p>}
             <ol className="try-on-steps">
               {STEPS.map((step) => <li key={step}>{step}</li>)}
             </ol>

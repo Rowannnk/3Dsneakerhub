@@ -40,9 +40,9 @@ export default async function Marketplace({ searchParams }: { searchParams: Prom
           <button className="button">Search</button>
         </form>
         <nav className="pills" aria-label="Condition">
-          <Link href={withCondition(filters)} scroll={false} aria-current={!filters.condition || undefined}>All</Link>
+          <Link href={withCondition(filters)} aria-current={!filters.condition || undefined}>All</Link>
           {CONDITION_KEYS.map((c) => (
-            <Link key={c} href={withCondition(filters, c)} scroll={false} aria-current={c === filters.condition || undefined}>{CONDITIONS[c]}</Link>
+            <Link key={c} href={withCondition(filters, c)} aria-current={c === filters.condition || undefined}>{CONDITIONS[c]}</Link>
           ))}
         </nav>
         {listings.length ? (

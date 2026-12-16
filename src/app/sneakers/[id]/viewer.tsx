@@ -47,7 +47,7 @@ export function Viewer({ listingId, title, sizeUs, photos, model }: Props) {
           {show3d ? (
             <>
               <div className="panel" />
-              <Shoe3d src={model.url} alt={`3D preview of ${title}`} length={length} room />
+              <Shoe3d src={model.url} photo={`/files/${photos[0].file}`} alt={`3D preview of ${title}`} length={length} room />
             </>
           ) : (
             <Image src={`/files/${photo.file}`} alt={`${title}, ${photo.view}`} width={1200} height={900} priority />
