@@ -67,6 +67,7 @@ export async function deleteListing(form: FormData) {
   const files = await sql.begin(async (tx) => {
     const rows = await tx<{ file: string }[]>`
       select file from photos where listing_id = ${id}
+      union all select cutout from listings where id = ${id} and cutout is not null
       union all select replace(url, '/files/', '') from models_3d where listing_id = ${id} and url like '/files/%'`;
     await tx`delete from listings where id = ${id}`;
     return rows.map((r) => r.file);

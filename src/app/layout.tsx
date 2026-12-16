@@ -1,11 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo } from "next/font/google";
 import Link from "next/link";
+import { Icon } from "@/components/icons";
+import { HeaderLinks, TabBar } from "@/components/site-nav";
 import { currentUser } from "@/lib/auth";
-import { signOut } from "./actions";
 import "./globals.css";
 
-const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"] });
+const archivo = Archivo({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: { default: "SneakerX", template: "%s | SneakerX" },
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 // Colours the phone browser's own bars to match the top of the page.
-export const viewport: Viewport = { themeColor: "#4f5155" };
+export const viewport: Viewport = { themeColor: "#2c5a4a" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser();
@@ -22,19 +23,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <header className="site-header">
           <Link href="/" className="logo">SneakerX</Link>
-          <nav>
-            {user ? (
-              <>
-                <Link href="/my">My listings</Link>
-                <form action={signOut}><button className="link">Sign out</button></form>
-              </>
-            ) : (
-              <Link href="/sign-in">Sign in</Link>
-            )}
-            <Link href="/sell" className="button">Sell<span className="wide-only">&nbsp;a pair</span></Link>
-          </nav>
+          <HeaderLinks />
+          <div className="header-actions">
+            <Link href="/sell" className="button" aria-label="Sell a pair"><Icon name="plus" /><span className="wide-only">Sell a pair</span></Link>
+            {user
+              ? <Link href="/my" className="avatar wide-only" aria-label="Account">{user.name.slice(0, 1).toUpperCase()}</Link>
+              : <Link href="/sign-in" className="wide-only">Sign in</Link>}
+          </div>
         </header>
         <main>{children}</main>
+        <TabBar />
       </body>
     </html>
   );

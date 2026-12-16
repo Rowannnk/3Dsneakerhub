@@ -10,9 +10,9 @@ export function ListingGrid({ listings, footer }: { listings: ListingCard[]; foo
       {listings.map((l) => (
         <li key={l.id} className="card">
           <Link href={`/sneakers/${l.id}`}>
-            <span className="card-photo">
+            <span className="card-photo" data-cut={l.cutout ? "" : undefined}>
               <ViewTransition name={`shoe-${l.id}`} share="shoe" default="none">
-                <Image src={`/files/${l.cover}`} alt="" width={640} height={480} />
+                <Image src={`/files/${l.cutout ?? l.cover}`} alt="" width={640} height={480} />
               </ViewTransition>
               {l.status === "sold" ? <span className="tag">Sold</span> : l.has_3d && <span className="tag">3D</span>}
             </span>

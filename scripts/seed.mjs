@@ -3,6 +3,7 @@ import { randomBytes, randomUUID, scryptSync } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import postgres from "postgres";
 import { databaseUrl } from "../src/lib/config.ts";
+import { saveCutout } from "../src/lib/cutout.ts";
 import { deleteFiles, putFile } from "../src/lib/storage.ts";
 
 const EMAIL = "demo@sneakerx.test";
@@ -21,6 +22,7 @@ const listings = [
 const old = await sql`
   with mine as (select l.id from listings l join users u on u.id = l.seller_id where u.email = ${EMAIL} and l.brand = 'Sample')
   select file from photos where listing_id in (select id from mine)
+  union all select cutout from listings where id in (select id from mine) and cutout is not null
   union all select replace(url, '/files/', '') from models_3d where listing_id in (select id from mine) and url like '/files/%'`;
 
 await sql.begin(async (tx) => {
@@ -41,5 +43,7 @@ await sql.begin(async (tx) => {
   }
 });
 await deleteFiles(old.map(({ file }) => file));
+// Every pair without a cut-out gets one, not only the samples.
+for (const { id } of await sql`select id from listings where cutout is null`) await saveCutout(sql, id);
 await sql.end();
 console.log(`Added ${listings.length} sample listings. Demo seller: ${EMAIL}${isLocal ? ` / ${PASSWORD}` : ""}`);

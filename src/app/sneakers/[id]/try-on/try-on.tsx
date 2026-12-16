@@ -2,6 +2,7 @@
 import "./try-on.css";
 import { useRef, useState } from "react";
 import { formatPrice } from "@/lib/catalog";
+import { Icon } from "@/components/icons";
 import { Shoe3d } from "@/components/shoe-3d";
 import { CameraError, startTryOn } from "./foot-tracking";
 import { drawSkeleton } from "./skeleton";
@@ -44,7 +45,7 @@ export function TryOn({ listingId, title, sizeUs, priceThb, photo, modelUrl, isS
       {state === "intro" && (
         <div className="try-on-screen">
           <div className="try-on-pair">
-            <div className="panel" />
+            <div className="scan-frame" />
             <Shoe3d src={modelUrl} photo={photo} alt={`3D preview of ${title}`} />
           </div>
           <div className="try-on-copy">
@@ -83,7 +84,7 @@ export function TryOn({ listingId, title, sizeUs, priceThb, photo, modelUrl, isS
         <button className="button light try-on-debug" onClick={() => setShowSkeleton(!showSkeleton)}>{showSkeleton ? "Hide points" : "Show points"}</button>
       )}
       {/* A full page load, so leaving always turns the camera off. */}
-      <a className="button light try-on-close" href={`/sneakers/${listingId}`}>Close</a>
+      <a className="button light try-on-close" href={`/sneakers/${listingId}`}><Icon name="close" />Close</a>
     </div>
   );
 }

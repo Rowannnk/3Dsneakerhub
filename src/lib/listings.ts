@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { BRANDS } from "./brands";
 import { CONDITION_KEYS, type Condition, type View } from "./catalog";
 import { sql } from "./db";
 
@@ -12,10 +13,11 @@ export type ListingCard = {
   condition: Condition;
   status: "active" | "sold";
   cover: string;
+  cutout: string | null;
   has_3d: boolean;
 };
 
-export type ListingDetail = Omit<ListingCard, "cover" | "has_3d"> & {
+export type ListingDetail = Omit<ListingCard, "cover" | "cutout" | "has_3d"> & {
   description: string;
   seller_id: string;
   seller_name: string;
@@ -37,7 +39,7 @@ export type Filters = z.infer<typeof filtersSchema>;
 export const parseFilters = (input: unknown): Filters => filtersSchema.parse(input);
 
 const card = sql`
-  l.id, l.brand, l.model, l.size_us, l.price_thb, l.condition, l.status,
+  l.id, l.brand, l.model, l.size_us, l.price_thb, l.condition, l.status, l.cutout,
   (select file from photos p where p.listing_id = l.id and p.view = 'right') as cover,
   exists (select 1 from models_3d m where m.listing_id = l.id and m.status = 'ready') as has_3d`;
 
@@ -74,6 +76,17 @@ export async function filterOptions() {
     sizes: [...new Set(rows.map((r) => Number(r.size_us)))].sort((a, b) => a - b),
   };
 }
+
+/** How many pairs each brand has for sale. Known brands come first and stay listed at zero. */
+export async function brandCounts() {
+  const rows = await sql<{ brand: string; pairs: number }[]>`
+    select brand, count(*)::int as pairs from listings where status = 'active' group by brand order by brand`;
+  const pairs = new Map(rows.map((r) => [r.brand, r.pairs]));
+  const known = BRANDS.map((b) => ({ ...b, pairs: pairs.get(b.name) ?? 0 }));
+  const others = rows.filter((r) => !BRANDS.some((b) => b.name === r.brand)).map((r) => ({ name: r.brand, logo: undefined, pairs: r.pairs }));
+  return [...known, ...others].sort((a, b) => Number(b.pairs > 0) - Number(a.pairs > 0));
+}
+export type BrandCount = Awaited<ReturnType<typeof brandCounts>>[number];
 
 export const sellerListings = (sellerId: string) => sql<ListingCard[]>`
   select ${card} from listings l where l.seller_id = ${sellerId} order by l.created_at desc`;

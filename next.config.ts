@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   images: { unoptimized: true },
   poweredByHeader: false,
+  // The cut-out model is read from disk, and only Linux needs its engine online.
+  outputFileTracingIncludes: { "/api/listings": ["./models/*.onnx", "./node_modules/onnxruntime-node/bin/napi-v6/linux/x64/*"] },
   headers: async () => [
     {
       source: "/:path*",

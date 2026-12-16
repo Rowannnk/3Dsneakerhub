@@ -1,13 +1,16 @@
+import { after } from "next/server";
 import { z } from "zod";
 import { currentUser } from "@/lib/auth";
+import { brandName } from "@/lib/brands";
 import { CONDITION_KEYS, VIEWS } from "@/lib/catalog";
+import { saveCutout } from "@/lib/cutout";
 import { sql } from "@/lib/db";
 import { findReport } from "@/lib/condition";
 import { readPhotos, savePhoto } from "@/lib/files";
 import { deleteFiles } from "@/lib/storage";
 
 const listingSchema = z.object({
-  brand: z.string().trim().min(1, "Enter the brand.").max(40),
+  brand: z.string().trim().min(1, "Enter the brand.").max(40).transform(brandName),
   model: z.string().trim().min(1, "Enter the model.").max(80),
   size_us: z.coerce.number("Enter a US size.").min(1, "Enter a US size.").max(20, "Enter a US size up to 20.").multipleOf(0.5, "Use whole or half sizes."),
   price_thb: z.coerce.number("Enter a price.").int("Use a whole number for the price.").min(1, "Enter a price.").max(10_000_000),
@@ -55,6 +58,7 @@ export async function POST(request: Request) {
       if (wear.length) await tx`insert into defects ${tx(wear.map((d) => ({ ...d, listing_id: row.id })))}`;
       return row.id;
     });
+    after(() => saveCutout(sql, id));
     return Response.json({ id }, { status: 201 });
   } catch (error) {
     await deleteFiles(saved.map((p) => p.file));

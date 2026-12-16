@@ -3,7 +3,7 @@
 .auth-card .stack { width: 100%; margin: 12px 0 0; }
 .auth-card .stack .button { width: 100%; }
 .auth-art { position: relative; aspect-ratio: 1; max-height: 560px; }
-.auth-caption { position: absolute; right: 0; bottom: 0; display: grid; padding: 14px 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--raised); box-shadow: 0 8px 24px rgb(0 0 0 / .08); }
+.auth-caption { position: absolute; right: 20px; bottom: 20px; display: grid; padding: 14px 18px; border-radius: 16px; background: var(--control); }
 @media (max-width: 760px) {
   .auth { grid-template-columns: minmax(0, 1fr); min-height: 0; gap: 0; }
   .auth-card { max-width: none; padding: 24px 20px; border-radius: 20px; }

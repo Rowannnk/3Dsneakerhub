@@ -3,6 +3,7 @@ import "./sell.css";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ShoeOutline } from "../shoe-outline";
+import { BRANDS } from "@/lib/brands";
 import { CONDITION_KEYS, CONDITIONS, VIEWS, formatPrice, type Condition, type ConditionReport, type View } from "@/lib/catalog";
 
 const HINTS: Record<View, string> = { front: "Toe facing you", left: "Toe pointing left", back: "Heel facing you", right: "Toe pointing right" };
@@ -144,7 +145,8 @@ export function SellForm() {
         <section className="sell-card">
           <h2>The pair</h2>
           <div className="fields">
-            <label>Brand<input {...field("brand")} required maxLength={40} /></label>
+            <label>Brand<input {...field("brand")} required maxLength={40} list="brand-names" /></label>
+            <datalist id="brand-names">{BRANDS.map((b) => <option key={b.name} value={b.name} />)}</datalist>
             <label>Model<input {...field("model")} required maxLength={80} /></label>
             <label>US size<input {...field("size_us")} type="number" step={0.5} min={1} max={20} required /></label>
             <label>Price (฿)<input {...field("price_thb")} type="number" min={1} step={1} required /></label>
@@ -222,6 +224,7 @@ export function SellForm() {
             <span className="card-price">{price > 0 ? formatPrice(price) : "Price"}</span>
           </span>
         </div>
+        <p className="muted">Once it&apos;s published, the shoe is cut out of its background for this card. Your photos stay as they are on the pair&apos;s page.</p>
         <p className="muted">Buyers who sign in can see your email address, so they can contact you.</p>
         {error && <p className="error" role="alert">{error}</p>}
         <button className="button" disabled={saving || checking}>{saving ? "Publishing…" : "Publish listing"}</button>

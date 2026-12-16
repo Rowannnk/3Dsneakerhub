@@ -5,7 +5,7 @@
 .try-on-close, .try-on-debug { position: absolute; top: max(12px, env(safe-area-inset-top)); background: var(--raised); box-shadow: 0 2px 10px rgb(0 0 0 / .12); }
 .try-on-close { right: max(12px, env(safe-area-inset-right)); }
 .try-on-debug { left: max(12px, env(safe-area-inset-left)); }
-.try-on-close:hover, .try-on-debug:hover { background: #4c4f54; }
+.try-on-close:hover, .try-on-debug:hover { background: var(--control-hover); }
 
 .try-on-screen { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; overflow-y: auto; padding: max(64px, calc(env(safe-area-inset-top) + 56px)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); background: var(--backdrop); }
 .try-on-pair { position: relative; justify-self: center; width: min(100%, 420px); height: 100%; min-height: 220px; }
@@ -21,7 +21,7 @@
 .try-on-wait { grid-template-rows: none; align-content: center; justify-items: start; gap: 14px; max-width: 440px; margin: 0 auto; }
 .try-on-wait .button { width: 100%; min-height: 48px; margin-top: 8px; }
 .try-on-track { position: relative; width: 100%; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
-.try-on-track::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 30%; border-radius: 3px; background: var(--panel); animation: try-on-slide 1.4s var(--ease) infinite; }
+.try-on-track::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 30%; border-radius: 3px; background: var(--accent); animation: try-on-slide 1.4s var(--ease) infinite; }
 @keyframes try-on-slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
 
 .try-on-bar { position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; width: min(calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)), 480px); padding: 12px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--raised); box-shadow: 0 8px 24px rgb(0 0 0 / .12); animation: try-on-rise .4s var(--ease); }
@@ -57,3 +57,5 @@
   .try-on-track::after { animation: none; width: 100%; }
 }
 .try-on-sample { font-weight: 600; }
+/* Four white corners around the shoe, like a camera's frame. */
+.scan-frame { position: absolute; inset: 4% 0 6%; border: 3px solid #fff; border-radius: 28px; mask: conic-gradient(#000 0 0) 0 0 / 56px 56px, conic-gradient(#000 0 0) 100% 0 / 56px 56px, conic-gradient(#000 0 0) 0 100% / 56px 56px, conic-gradient(#000 0 0) 100% 100% / 56px 56px; mask-repeat: no-repeat; }

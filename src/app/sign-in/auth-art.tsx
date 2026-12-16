@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Shoe3d } from "@/components/shoe-3d";
 
-/** The orange panel with a sample shoe. Phones get no panel, so they skip the model download too. */
+/** A white card with a sample shoe. Phones don't get it, so they skip the model download too. */
 export function AuthArt() {
   const [wide, setWide] = useState(false);
   useEffect(() => {
@@ -13,8 +13,7 @@ export function AuthArt() {
     return () => query.removeEventListener("change", sync);
   }, []);
   return (
-    <div className="auth-art">
-      <div className="panel" />
+    <div className="auth-art paper">
       {wide && <Shoe3d src="/samples/shoe.glb" alt="3D preview of a sample sneaker" />}
       <p className="auth-caption"><strong>Sample 3D shoe</strong><span className="muted">Drag to turn it</span></p>
     </div>

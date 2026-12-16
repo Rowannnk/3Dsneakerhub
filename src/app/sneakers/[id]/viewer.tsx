@@ -2,6 +2,7 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, ViewTransition } from "react";
+import { Icon } from "@/components/icons";
 import { Shoe3d } from "@/components/shoe-3d";
 import type { View } from "@/lib/catalog";
 import type { Model3d } from "@/lib/model-3d";
@@ -43,19 +44,16 @@ export function Viewer({ listingId, title, sizeUs, photos, model }: Props) {
   return (
     <div className="viewer">
       <ViewTransition name={`shoe-${listingId}`} share="shoe" default="none">
-        <div className="stage">
+        <div className="stage paper">
           {show3d ? (
-            <>
-              <div className="panel" />
-              <Shoe3d src={model.url} photo={`/files/${photos[0].file}`} alt={`3D preview of ${title}`} length={length} room />
-            </>
+            <Shoe3d src={model.url} photo={`/files/${photos[0].file}`} alt={`3D preview of ${title}`} length={length} room />
           ) : (
             <Image src={`/files/${photo.file}`} alt={`${title}, ${photo.view}`} width={1200} height={900} priority />
           )}
         </div>
       </ViewTransition>
       <div className="thumbs">
-        {model.status === "ready" && <button className="thumb-3d" aria-pressed={selected === "3d"} onClick={() => setSelected("3d")}>3D</button>}
+        {model.status === "ready" && <button className="thumb-3d" aria-pressed={selected === "3d"} onClick={() => setSelected("3d")}><Icon name="cube" />3D</button>}
         {photos.map((p) => (
           <button key={p.view} aria-pressed={selected === p.view} onClick={() => setSelected(p.view)}>
             <Image src={`/files/${p.file}`} alt={`Show ${p.view} photo`} width={160} height={120} />

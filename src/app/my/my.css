@@ -1,6 +1,9 @@
+.account { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-bottom: 40px; }
+.account .avatar { width: 64px; height: 64px; font-size: 1.5rem; }
+.account > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .my-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
-.my-actions .link { padding: 0 12px; border-radius: 10px; background: var(--surface); font-weight: 600; text-decoration: none; transition: background-color .15s var(--ease); }
-.my-actions .link:hover { background: var(--line); }
+.my-actions .link { padding: 0 12px; border-radius: 999px; background: var(--control); font-weight: 600; text-decoration: none; transition: background-color .15s var(--ease); }
+.my-actions .link:hover { background: var(--control-hover); }
 .my-actions form:last-child .link { color: var(--error); }
 @media (max-width: 760px) {
   .my-actions { gap: 6px; margin-top: 8px; padding-top: 8px; }
