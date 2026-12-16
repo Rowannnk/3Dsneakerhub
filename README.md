@@ -8,7 +8,7 @@ You need Docker Desktop, Node 22 and pnpm.
 
 ```sh
 pnpm install
-pnpm db:up   # starts Postgres, file storage and the fake AI service in Docker, and updates the database
+pnpm db:up   # starts Postgres, file storage and the fake services in Docker, and updates the database
 pnpm seed    # adds sample listings and a demo seller
 pnpm dev     # http://localhost:3000
 ```
@@ -21,8 +21,20 @@ pnpm dev     # http://localhost:3000
 |---|---|
 | Accounts, listings, wear, search | Real, stored in Postgres |
 | Photos and 3D models | Real, stored in a private bucket in Docker (RustFS, which works like Amazon S3) |
+| Cart, orders, shipping, refunds, saved pairs | Real, stored in Postgres. The cart is kept in the browser |
+| Card payments | Faked by a local payment page (`fake/stripe.mjs`). With a Stripe test key, it's Stripe's own page. No real money either way |
+| Email | Caught by a fake mailbox. Read it at http://localhost:5440 |
+| Paying sellers, courier tracking | Not built. The seller types in a tracking number |
 | AI condition check | Faked by default: always the same sample answer (`fake/fal.mjs`) |
 | 3D preview | Faked by default: a small local service returns the same sample shoe for every pair (`fake/fal.mjs`) |
+
+## Payments
+
+Put your Stripe **test** key in `.env.local` as `STRIPE_SECRET_KEY` to use Stripe's own payment page. Without it, the fake page is used. The app refuses a live key, so it can't take real money. Pay with card `4242 4242 4242 4242`, any future date and any CVC.
+
+If a seller disagrees with a problem report, you decide. `pnpm order:refund <order id>` refunds the buyer, and `pnpm online:refund <order id>` does it on the live site. The order id is at the end of the order page's address. To side with the seller, do nothing.
+
+`PLAN-BUYING.md` explains how buying works.
 
 ## Real 3D models
 
@@ -50,9 +62,9 @@ When a pair is published, the app cuts the shoe out of its right photo for the c
 
 The app runs on Vercel. Neon holds both the database and the files. The code is the same as on your computer, and only the settings change.
 
-1. In Neon, make a project in **AWS Asia Pacific (Singapore)**. The app also runs in Singapore (`vercel.json`), and Neon can't change a project's region later.
+1. In Neon, make a project in **AWS US East 2 (Ohio)**. The app runs next to it, in Cleveland (`cle1` in `vercel.json`). If your project is somewhere else, change `cle1` to the closest Vercel region, or every page gets slower.
 2. Put the settings below in a file called `.env.neon`. Git and Vercel ignore this file, and Next.js doesn't read it, so your local app keeps using Docker.
-3. Run `pnpm online:setup`. It makes the tables and the private file bucket. Run it again after adding a file to `db/`.
+3. Run `pnpm online:setup`. It makes the tables and the private file bucket. Later changes to the tables in `db/` are applied by each Vercel deploy.
 4. Run `pnpm online:seed` if you want the demo seller and sample listings online.
 5. Add the same settings to the Vercel project, except `DEMO_PASSWORD`. Then deploy.
 
@@ -60,15 +72,19 @@ The app runs on Vercel. Neon holds both the database and the files. The code is 
 |---|---|
 | `DATABASE_URL` | Neon, Connect, the **pooled** connection string |
 | `AWS_ENDPOINT_URL_S3` | Neon, Connect, Storage tab |
-| `AWS_REGION` | Same place. `ap-southeast-1` for Singapore |
+| `AWS_REGION` | Same place. `us-east-2` for Ohio |
 | `AWS_ACCESS_KEY_ID` | Same place |
 | `AWS_SECRET_ACCESS_KEY` | Same place, after "Reveal credential" |
 | `FAL_KEY` | Your fal.ai key |
 | `FAL_LIVE` | `1`. Without it, AI checks and 3D previews are unavailable online |
 | `AI_BUDGET_USD` | The most the site may spend on AI in total, for example `3` |
+| `STRIPE_SECRET_KEY` | Your Stripe test key, `sk_test_...`. Without it, nobody can check out online |
+| `SMTP_URL` | Optional. Without it, "Forgot your password?" is hidden online. For Gmail, make an [app password](https://myaccount.google.com/apppasswords) and use `smtps://you%40gmail.com:app-password@smtp.gmail.com` |
 | `DEMO_PASSWORD` | A private password for the demo seller. Only `pnpm online:seed` needs it |
 
 The `AWS_` names are the standard ones for this kind of storage. You don't need an Amazon account.
+
+In Stripe, under Developers, Webhooks (test mode), add `https://your-site/api/stripe` with the events `checkout.session.completed`, `checkout.session.expired`, `refund.updated` and `refund.failed`. This confirms an order even when the buyer closes the tab right after paying.
 
 If a database or storage setting is missing, the Vercel build and the `online:` commands stop and name it.
 

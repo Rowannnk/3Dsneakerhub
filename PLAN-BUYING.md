@@ -2,7 +2,14 @@
 
 Goal: a buyer can pay for a pair in the app, the seller can ship it, and both can see what happens next. Payments use Stripe test mode, so no real money moves.
 
-Status on 2026-12-16: waiting for Patrick's approval. Nothing here is built.
+Status on 2026-12-16: B1 to B8 are built and tested. B0 and the live checks are separate, because they need the live site.
+
+Changed while building:
+
+- Stripe's messages aren't signature-checked, so there is no `STRIPE_WEBHOOK_SECRET`. The app treats a message only as a hint. It looks the id up in its own database and asks Stripe for the truth, so a fake message can't change anything.
+- There is no `released` state. An unpaid checkout is deleted, with its orders.
+- There is no automatic refund for a late payment. Pairs are released only after Stripe confirms the payment page is closed, so a late payment can't happen.
+- Cards only. Patrick's Stripe account is Spanish, so PromptPay isn't available.
 
 Left out on purpose: paying sellers real money, chat, reviews, live courier prices and tracking.
 
@@ -20,12 +27,12 @@ Tested on a scratch database: of 30 buyers asking for one pair at the same momen
 ```
 held ──paid──> paid ──ship──> shipped ──buyer confirms, or 14 days──> received
   │              │               │                                       │
-  └─> released   └─> cancelled   └──────────> refunded <─────────────────┘
+  └─> deleted    └─> cancelled   └──────────> refunded <─────────────────┘
       (not paid)     (refunded)               (after a problem report)
 ```
 
 - Live: `held`, `paid`, `shipped`, `received`. Only one live order per pair.
-- Over: `released`, `cancelled`, `refunded`.
+- Over: `cancelled`, `refunded`.
 
 | Who | Can do | When |
 |---|---|---|
@@ -50,13 +57,11 @@ If the seller disagrees, the person running SneakerX decides, with `pnpm order:r
 
 `settleCheckout` is the only code that turns a payment into orders. Stripe's message, the "thank you" page and the next buyer who wants a pair whose hold ran out all call it. It is safe to call many times, because Stripe can repeat messages and send them out of order. It also means no timer is needed to release pairs.
 
-If money arrives for an order that was already released, it is refunded automatically.
-
 ## Data
 
 ```sql
 -- 007-orders.sql
-checkouts (id, buyer_id, stripe_session unique, payment_intent, total_thb,
+checkouts (id, buyer_id, stripe_session unique, payment_intent,
            name, phone, address, expires_at, created_at)
 orders    (id, checkout_id, listing_id, buyer_id, seller_id,
            title, size_us, condition, price_thb, shipping_thb,  -- copied, so later edits can't change a sale
@@ -68,36 +73,23 @@ create unique index one_live_order on orders (listing_id)
 -- listings.status: 'active' | 'sold' becomes 'active' | 'off'
 
 -- 008-problems.sql
-problems  (order_id primary key, reason, photo, seller_reply, status, created_at)
+problems  (order_id primary key, reason, photo, status, reply, created_at)
 -- 009-saved.sql
 saved     (user_id, listing_id, primary key (user_id, listing_id))
 -- 010-password-resets.sql
-password_resets (token_hash primary key, user_id, expires_at)
+password_resets (token_hash primary key, user_id, created_at)
 ```
 
 ## Code shape
 
-```ts
-// src/lib/stripe.ts: the only file that knows Stripe. Refuses to start with a live key.
-openPayment(checkout): Promise<{ sessionId: string; url: string }>;
-readPayment(sessionId): Promise<{ state: "open" | "expired" } | { state: "paid"; paymentIntent: string; totalThb: number }>;
-closePayment(sessionId): Promise<void>;
-refund(orderId, paymentIntent, amountThb): Promise<{ id: string; status: "pending" | "done" | "failed" }>;
-readEvent(rawBody, signature): StripeEvent | null;        // null: not really from Stripe
-
-// src/lib/checkout.ts: owns checkouts, and holding or releasing pairs
-startCheckout(buyerId, listingIds, address, totalSeen):
-  Promise<{ ok: true; url: string } | { ok: false; reason: "gone" | "price_changed" | "own_pair" | "payment_down" }>;
-settleCheckout(sessionId): Promise<"paid" | "open" | "released">;
-
-// src/lib/orders.ts: owns every change after payment
-type Action = { do: "ship"; courier: string; tracking: string } | { do: "cancel" } | { do: "confirm" }
-            | { do: "report"; reason: string } | { do: "accept_report" } | { do: "reject_report"; reply: string };
-act(orderId, userId, action): Promise<{ ok: true } | { ok: false; error: string }>;
-allowedActions(order, userId): Action["do"][];             // the page and act() use the same rules
-
-// src/lib/cart.ts (browser): pair ids in localStorage, shared between tabs
-```
+| File | Owns |
+|---|---|
+| `src/lib/cart.ts` | Pair ids in the browser, shared between tabs |
+| `src/lib/stripe.ts` | Everything that talks to Stripe. Refuses a live key |
+| `src/lib/checkout.ts` | Holding and releasing pairs, and turning a payment into orders |
+| `src/lib/orders.ts` | Every change after payment. The order page and the server use the same list of allowed actions |
+| `src/lib/refunds.ts` | Sending money back, and trying again after a failure |
+| `src/lib/password-reset.ts`, `src/lib/mail.ts` | Reset links and email |
 
 ## Changes to what exists
 
@@ -134,7 +126,7 @@ Tables, `stripe.ts`, `checkout.ts`, Stripe's messages, and a small fake Stripe i
 - repeated and out-of-order messages change nothing
 - closing the tab right after paying still creates the orders
 - a declined card, backing out and running out of time all release the pair
-- a fake message without Stripe's signature is refused
+- a fake message changes nothing
 - one full purchase with real Stripe test mode
 
 ### B3. Orders and sales
@@ -162,14 +154,13 @@ A link that works once and lasts 30 minutes. It signs out other devices. The pag
 | Setting | Value |
 |---|---|
 | `STRIPE_SECRET_KEY` | Starts with `sk_test_`. The app refuses a live key |
-| `STRIPE_WEBHOOK_SECRET` | Starts with `whsec_`. Made when we tell Stripe the live site's address |
+| `SMTP_URL` | Optional. The mailbox that sends password reset links. See README |
 
 The publishable key isn't needed, because payment happens on Stripe's own page.
 
 ## Risks
 
-- PromptPay only works if the Stripe account is registered in Thailand. Otherwise buyers pay by test card. The code is the same.
-- Password reset needs a way to send email. Email services usually want a domain you own, and `vercel.app` addresses don't count.
+- Password reset links come from a personal mailbox until there is a domain, so they may land in spam.
 - Email addresses aren't verified at sign-up, so a mistyped one can't be recovered.
 
 ## Stripe facts (checked in Stripe's docs, 2026-12-16)
