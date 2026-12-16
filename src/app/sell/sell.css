@@ -10,7 +10,7 @@
 
 .photo-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 4px; }
 .sell .slot { position: relative; gap: 0; cursor: pointer; }
-.slot-frame { position: relative; display: grid; place-items: center; margin-bottom: 10px; aspect-ratio: 4 / 3; border: 2px dashed #c3c7cb; border-radius: 16px; background: var(--surface); color: #aeb3b8; overflow: hidden; transition: transform .2s var(--ease), box-shadow .2s var(--ease), border-color .2s var(--ease); }
+.slot-frame { position: relative; display: grid; place-items: center; margin-bottom: 10px; aspect-ratio: 4 / 3; border: 2px dashed #7b8086; border-radius: 16px; background: var(--surface); color: #989da3; overflow: hidden; transition: transform .2s var(--ease), box-shadow .2s var(--ease), border-color .2s var(--ease); }
 .slot-frame svg { width: 62%; height: auto; margin-bottom: 28px; }
 .slot-frame img { width: 100%; height: 100%; object-fit: contain; position: absolute; inset: 0; }
 .slot[data-filled] .slot-frame { border: 1px solid var(--line); box-shadow: 0 8px 24px rgb(0 0 0 / .08); }
@@ -27,7 +27,7 @@
 .choices { display: flex; flex-wrap: wrap; gap: 10px; }
 .choices label { position: relative; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border: 1px solid #8b9095; border-radius: 10px; background: var(--raised); cursor: pointer; transition: background-color .15s var(--ease), border-color .15s var(--ease); }
 .choices label:hover { border-color: var(--ink); }
-.choices label:has(:checked) { border-color: var(--ink); background: var(--ink); color: #fff; }
+.choices label:has(:checked) { border-color: var(--ink); background: var(--ink); color: var(--on-ink); }
 .choices label:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
 .choices input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .defect-row { display: grid; grid-template-columns: 110px 1fr auto; gap: 10px; align-items: center; width: 100%; }

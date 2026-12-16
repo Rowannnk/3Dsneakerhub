@@ -1,7 +1,7 @@
 .my-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .my-actions .link { padding: 0 12px; border-radius: 10px; background: var(--surface); font-weight: 600; text-decoration: none; transition: background-color .15s var(--ease); }
 .my-actions .link:hover { background: var(--line); }
-.my-actions form:last-child .link { color: #a3180a; }
+.my-actions form:last-child .link { color: var(--error); }
 @media (max-width: 760px) {
   .my-actions { gap: 6px; margin-top: 8px; padding-top: 8px; }
   .my-actions form { flex: 1 1 auto; }
