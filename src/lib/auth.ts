@@ -1,11 +1,12 @@
 import "server-only";
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { sql } from "./db";
 
 const COOKIE = "sneakerx_session";
 const DAYS = 30;
-const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
+export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
 export type User = { id: string; email: string; name: string };
 
@@ -51,11 +52,12 @@ export async function endSession() {
   jar.delete(COOKIE);
 }
 
-export async function currentUser(): Promise<User | null> {
+/** Read once per page, however many parts of it ask. */
+export const currentUser = cache(async (): Promise<User | null> => {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
   const [user] = await sql<User[]>`
     select u.id, u.email, u.name from sessions s join users u on u.id = s.user_id
     where s.token_hash = ${hashToken(token)} and s.expires_at > now()`;
   return user ?? null;
-}
+});

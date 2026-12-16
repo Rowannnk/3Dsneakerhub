@@ -98,6 +98,9 @@ export async function brandCounts() {
 }
 export type BrandCount = Awaited<ReturnType<typeof brandCounts>>[number];
 
+export const savedListings = (userId: string) => sql<ListingCard[]>`
+  select ${card} from listings l join saved s on s.listing_id = l.id where s.user_id = ${userId} order by s.created_at desc`;
+
 export const sellerListings = (sellerId: string) => sql<ListingCard[]>`
   select ${card} from listings l where l.seller_id = ${sellerId} order by l.created_at desc`;
 

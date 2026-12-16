@@ -3,10 +3,13 @@ import Link from "next/link";
 import { ViewTransition } from "react";
 import { CONDITIONS, formatPrice } from "@/lib/catalog";
 import type { ListingCard } from "@/lib/listings";
+import { savedIds } from "@/lib/saved";
+import { Heart } from "./heart";
 
 const TAGS: Partial<Record<ListingCard["status"], string>> = { sold: "Sold", held: "On hold", off: "Off sale" };
 
-export function ListingGrid({ listings, footer }: { listings: ListingCard[]; footer?: (l: ListingCard) => React.ReactNode }) {
+export async function ListingGrid({ listings, footer }: { listings: ListingCard[]; footer?: (l: ListingCard) => React.ReactNode }) {
+  const saved = await savedIds();
   return (
     <ul className="grid">
       {listings.map((l) => (
@@ -22,7 +25,7 @@ export function ListingGrid({ listings, footer }: { listings: ListingCard[]; foo
             <span className="muted">US {Number(l.size_us)}, {CONDITIONS[l.condition].toLowerCase()}</span>
             <span className="card-price">{formatPrice(l.price_thb)}</span>
           </Link>
-          {footer?.(l)}
+          {footer ? footer(l) : <Heart id={l.id} title={`${l.brand} ${l.model}`} saved={saved.has(l.id)} />}
         </li>
       ))}
     </ul>

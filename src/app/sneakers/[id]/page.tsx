@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Heart } from "@/components/heart";
 import { Icon } from "@/components/icons";
 import { currentUser } from "@/lib/auth";
 import { CONDITION_KEYS, CONDITIONS, formatPrice } from "@/lib/catalog";
 import { getListing } from "@/lib/listings";
+import { savedIds } from "@/lib/saved";
 import { getModel } from "@/lib/model-3d";
 import { CartButton } from "./cart-button";
 import { Make3d } from "./make-3d";
@@ -75,7 +77,10 @@ export default async function SneakerPage({ params }: Props) {
       <Link href="/browse" className="back"><Icon name="back" />All pairs</Link>
       <div className="detail">
         <div className="pair-head">
-          <h1>{title}</h1>
+          <div className="pair-title">
+            <h1>{title}</h1>
+            {!isOwner && <Heart id={id} title={title} saved={(await savedIds()).has(id)} />}
+          </div>
           <p className="muted">US {Number(listing.size_us)}, sold by {listing.seller_name}</p>
         </div>
         <Viewer listingId={id} title={title} sizeUs={Number(listing.size_us)} photos={listing.photos} model={model} />

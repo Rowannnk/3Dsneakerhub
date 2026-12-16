@@ -107,6 +107,12 @@ input:not([type="radio"], [type="file"]), select, textarea { width: 100%; min-he
 .card-photo[data-cut] { overflow: visible; }
 .card-photo[data-cut] img { padding: 14px 4px 0; object-fit: contain; transform: rotate(-12deg); filter: drop-shadow(0 16px 12px rgb(0 0 0 / .45)); transition: transform .3s var(--ease); }
 .card:hover .card-photo[data-cut] img { transform: rotate(-16deg) scale(1.04); }
+.card { position: relative; }
+.heart button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--control); cursor: pointer; transition: background-color .15s var(--ease); }
+.heart button:hover { background: var(--control-hover); }
+.heart [aria-pressed="true"] .icon { fill: currentColor; }
+.card .heart { position: absolute; top: 10px; right: 10px; }
+.pair-title { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
 .card-title { font-weight: 600; }
 .card-price { margin-top: 8px; font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .tag { position: absolute; left: 4px; top: 4px; padding: 3px 10px; border-radius: 999px; background: #fff; color: #08120e; font-size: .8125rem; font-weight: 600; }

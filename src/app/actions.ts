@@ -6,6 +6,7 @@ import { checkPassword, clearFailures, currentUser, endSession, hashPassword, is
 import { sql } from "@/lib/db";
 import { changeListing } from "@/lib/listings";
 import { safePath } from "@/lib/next-path";
+import { setSaved } from "@/lib/saved";
 import { deleteFiles } from "@/lib/storage";
 import { requestModel, type RequestResult } from "@/lib/model-3d";
 
@@ -55,6 +56,14 @@ async function ownListing(form: FormData) {
   const [row] = await sql`select 1 from listings where id = ${id} and seller_id = ${user.id}`;
   if (!row) throw new Error("This listing isn't yours.");
   return { id, userId: user.id };
+}
+
+export async function toggleSaved(form: FormData) {
+  const id = z.uuid().parse(form.get("id"));
+  const user = await currentUser();
+  if (!user) redirect(`/sign-in?next=/sneakers/${id}`);
+  await setSaved(user.id, id, form.get("save") === "yes");
+  revalidatePath("/", "layout");
 }
 
 export async function setStatus(form: FormData) {

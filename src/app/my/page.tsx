@@ -4,7 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ListingGrid } from "@/components/listing-grid";
 import { currentUser } from "@/lib/auth";
-import { sellerListings, type ListingCard } from "@/lib/listings";
+import { savedListings, sellerListings, type ListingCard } from "@/lib/listings";
 import { buyerOrders, sellerOrders } from "@/lib/orders";
 import { setStatus, signOut } from "../actions";
 import { OrderLines } from "../orders/order-lines";
@@ -12,10 +12,10 @@ import { DeleteListing } from "./delete-listing";
 
 export const metadata: Metadata = { title: "Account" };
 
-const TABS = { buying: "Buying", sales: "Sales", listings: "Listings" };
+const TABS = { buying: "Buying", sales: "Sales", listings: "Listings", saved: "Saved" };
 type Tab = keyof typeof TABS;
 
-function Empty({ title, children, href, label }: { title: string; children: string; href: string; label: string }) {
+function Empty({ title, children, href, label }: { title: string; children: React.ReactNode; href: string; label: string }) {
   return (
     <div className="empty">
       <h2>{title}</h2>
@@ -47,7 +47,7 @@ function Listings({ listings }: { listings: ListingCard[] }) {
 export default async function Account({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const user = await currentUser();
   if (!user) redirect("/sign-in");
-  const [bought, sold, listings] = await Promise.all([buyerOrders(user.id), sellerOrders(user.id), sellerListings(user.id)]);
+  const [bought, sold, listings, saved] = await Promise.all([buyerOrders(user.id), sellerOrders(user.id), sellerListings(user.id), savedListings(user.id)]);
   const asked = (await searchParams).tab;
   const tab: Tab = asked && asked in TABS ? (asked as Tab) : listings.length ? "listings" : "buying";
   const toShip = sold.filter((o) => o.status === "paid").length;
@@ -78,6 +78,9 @@ export default async function Account({ searchParams }: { searchParams: Promise<
       {tab === "listings" && (listings.length
         ? <Listings listings={listings} />
         : <Empty title="You haven't listed anything yet" href="/sell" label="Sell Your Sneaker">Add four photos of one shoe and the 3D preview is made from them.</Empty>)}
+      {tab === "saved" && (saved.length
+        ? <ListingGrid listings={saved} />
+        : <Empty title="No saved pairs" href="/browse" label="Browse pairs">Tap the heart on a pair to find it here later. Saving doesn&apos;t hold it, so someone else can still buy it.</Empty>)}
     </>
   );
 }
