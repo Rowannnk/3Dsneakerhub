@@ -21,7 +21,8 @@ export type ListingDetail = Omit<ListingCard, "cover" | "has_3d"> & {
   seller_name: string;
   seller_email: string;
   photos: { view: View; file: string }[];
-  defects: { id: string; view: View; note: string }[];
+  ai_condition: Condition | null;
+  defects: { id: string; view: View; note: string; source: "seller" | "ai" | "ai_disputed" }[];
 };
 
 // A malformed filter in the URL is ignored rather than treated as an error.
@@ -68,14 +69,14 @@ export const sellerListings = (sellerId: string) => sql<ListingCard[]>`
 export async function getListing(id: string): Promise<ListingDetail | null> {
   if (!z.uuid().safeParse(id).success) return null;
   const [row] = await sql<Omit<ListingDetail, "photos" | "defects">[]>`
-    select l.id, l.brand, l.model, l.size_us, l.price_thb, l.condition, l.status, l.description,
+    select l.id, l.brand, l.model, l.size_us, l.price_thb, l.condition, l.status, l.description, l.ai_condition,
            l.seller_id, u.name as seller_name, u.email as seller_email
     from listings l join users u on u.id = l.seller_id where l.id = ${id}`;
   if (!row) return null;
   const [photos, defects] = await Promise.all([
     sql<ListingDetail["photos"]>`select view, file from photos where listing_id = ${id}
       order by array_position(array['right', 'front', 'left', 'back'], view)`,
-    sql<ListingDetail["defects"]>`select id, view, note from defects where listing_id = ${id}`,
+    sql<ListingDetail["defects"]>`select id, view, note, source from defects where listing_id = ${id} order by source = 'ai_disputed', source = 'seller'`,
   ]);
   return { ...row, photos: [...photos], defects: [...defects] };
 }

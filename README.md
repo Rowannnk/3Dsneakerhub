@@ -21,6 +21,7 @@ pnpm dev     # http://localhost:3000
 |---|---|
 | Accounts, listings, wear, search | Real, stored in Postgres |
 | Photos | Real, stored in `data/uploads` |
+| AI condition check | Faked by default: always the same sample answer (`fake/fal.mjs`) |
 | 3D preview | Faked by default: a small local service returns the same sample shoe for every pair (`fake/fal.mjs`) |
 
 ## Real 3D models
@@ -34,6 +35,12 @@ AI_BUDGET_USD=4  # total the app may ever spend, 4 if left out
 ```
 
 Each person can request 3 models a day. Failed jobs count, because fal may have charged for them.
+
+## AI condition check
+
+With `FAL_LIVE=1`, the sell form's "Check my photos" sends the four photos to `google/gemini-3.8-flash` through fal. It costs 1 to 3 cents a pair, and each person gets 10 checks a day. Set `CONDITION_MODEL` to try another model. Without `FAL_LIVE=1` the answer is a fixed sample.
+
+The check has only been tried on one worn shoe and one clean one, so its accuracy isn't known.
 
 ## Try-on from a phone
 

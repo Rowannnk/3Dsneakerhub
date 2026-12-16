@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
+import { VIEWS, type View } from "./catalog";
 
 const DIR = path.join(process.cwd(), "data", "uploads");
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -18,12 +19,23 @@ function detectPhoto(bytes: Buffer): "jpg" | "png" | "webp" | null {
   return null;
 }
 
-export async function savePhoto(file: File): Promise<string | null> {
-  if (file.size > MAX_BYTES) return null;
-  const bytes = Buffer.from(await file.arrayBuffer());
-  const type = detectPhoto(bytes);
-  if (!type) return null;
-  const name = `${randomUUID()}.${type}`;
+export type Photo = { bytes: Buffer; type: string; extension: string };
+
+/** Reads the four photos of a sell form, or says which one is missing or unusable. */
+export async function readPhotos(form: FormData): Promise<{ ok: true; photos: Record<View, Photo> } | { ok: false; error: string }> {
+  const photos: Partial<Record<View, Photo>> = {};
+  for (const view of VIEWS) {
+    const file = form.get(`photo_${view}`);
+    const bytes = file instanceof File && file.size <= MAX_BYTES ? Buffer.from(await file.arrayBuffer()) : null;
+    const extension = bytes && detectPhoto(bytes);
+    if (!bytes || !extension) return { ok: false, error: `Add a JPG, PNG or WebP under 10 MB for the ${view} photo.` };
+    photos[view] = { bytes, extension, type: TYPES[extension] };
+  }
+  return { ok: true, photos: photos as Record<View, Photo> };
+}
+
+export async function savePhoto({ bytes, extension }: Photo): Promise<string> {
+  const name = `${randomUUID()}.${extension}`;
   await mkdir(DIR, { recursive: true });
   await writeFile(path.join(DIR, name), bytes);
   return name;

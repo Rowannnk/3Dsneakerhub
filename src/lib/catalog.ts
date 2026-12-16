@@ -11,4 +11,6 @@ export const CONDITIONS = {
 export type Condition = keyof typeof CONDITIONS;
 export const CONDITION_KEYS = Object.keys(CONDITIONS) as Condition[];
 
+export type ConditionReport = { problem: string | null; grade: Condition; wear: { view: View; note: string }[] };
+
 export const formatPrice = (thb: number) => `฿${thb.toLocaleString("en-US")}`;

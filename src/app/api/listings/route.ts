@@ -2,7 +2,8 @@ import { z } from "zod";
 import { currentUser } from "@/lib/auth";
 import { CONDITION_KEYS, VIEWS } from "@/lib/catalog";
 import { sql } from "@/lib/db";
-import { deleteFiles, savePhoto } from "@/lib/files";
+import { findReport } from "@/lib/condition";
+import { deleteFiles, readPhotos, savePhoto } from "@/lib/files";
 
 const listingSchema = z.object({
   brand: z.string().trim().min(1, "Enter the brand.").max(40),
@@ -11,6 +12,8 @@ const listingSchema = z.object({
   price_thb: z.coerce.number("Enter a price.").int("Use a whole number for the price.").min(1, "Enter a price.").max(10_000_000),
   condition: z.enum(CONDITION_KEYS, "Choose a condition."),
   description: z.string().trim().max(1000),
+  // Positions of AI findings the seller says are wrong.
+  disputed: z.array(z.number().int().min(0)).max(12),
   defects: z.array(z.object({ view: z.enum(VIEWS), note: z.string().trim().min(1).max(200) })).max(12),
 });
 
@@ -21,30 +24,32 @@ export async function POST(request: Request) {
   if (!user) return fail("Sign in to sell a pair.", 401);
 
   const form = await request.formData();
-  let defects: unknown;
+  let lists: { defects: unknown; disputed: unknown };
   try {
-    defects = JSON.parse(String(form.get("defects") ?? "[]"));
+    lists = { defects: JSON.parse(String(form.get("defects") ?? "[]")), disputed: JSON.parse(String(form.get("disputed") ?? "[]")) };
   } catch {
     return fail("The wear list couldn't be read.");
   }
-  const parsed = listingSchema.safeParse({ ...Object.fromEntries(form), defects });
+  const parsed = listingSchema.safeParse({ ...Object.fromEntries(form), ...lists });
   if (!parsed.success) return fail(parsed.error.issues[0].message);
-  const { defects: wear, ...listing } = parsed.data;
+  const { defects, disputed, ...listing } = parsed.data;
+  const read = await readPhotos(form);
+  if (!read.ok) return fail(read.error);
+
+  // What the AI found comes from our own record, so a seller can dispute it but not hide it.
+  const report = await findReport(user.id, read.photos);
+  const checked = report && !report.problem ? report : null;
+  const wear = [
+    ...(checked?.wear ?? []).map((w, i) => ({ ...w, source: disputed.includes(i) ? "ai_disputed" : "ai" })),
+    ...defects.map((d) => ({ ...d, source: "seller" })),
+  ];
 
   const saved: { view: string; file: string }[] = [];
   try {
-    for (const view of VIEWS) {
-      const photo = form.get(`photo_${view}`);
-      const file = photo instanceof File ? await savePhoto(photo) : null;
-      if (!file) {
-        await deleteFiles(saved.map((p) => p.file));
-        return fail(`Add a JPG, PNG or WebP under 10 MB for the ${view} photo.`);
-      }
-      saved.push({ view, file });
-    }
+    for (const view of VIEWS) saved.push({ view, file: await savePhoto(read.photos[view]) });
     const id = await sql.begin(async (tx) => {
       const [row] = await tx<{ id: string }[]>`
-        insert into listings ${tx({ ...listing, seller_id: user.id })} returning id`;
+        insert into listings ${tx({ ...listing, seller_id: user.id, ai_condition: checked?.grade ?? null })} returning id`;
       await tx`insert into photos ${tx(saved.map((p) => ({ ...p, listing_id: row.id })))}`;
       if (wear.length) await tx`insert into defects ${tx(wear.map((d) => ({ ...d, listing_id: row.id })))}`;
       return row.id;

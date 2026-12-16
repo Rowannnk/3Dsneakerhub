@@ -35,7 +35,7 @@ Accounts, selling, search, sneaker page, sample 3D.
 - Spending limits (see below).
 - Check: the whole flow passes against the fake, then once with the real service.
 
-### Phase 3. AI condition check
+### Phase 3. AI condition check (done)
 - The seller adds photos and presses "Check condition". The AI suggests a grade and wear, each tied to a photo. The seller edits and publishes.
 - If the AI fails, the seller fills in the form by hand, as now.
 - Buyers see which wear the AI found. If the seller rejects a finding, buyers see it marked "seller disagrees".

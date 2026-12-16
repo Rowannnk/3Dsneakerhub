@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { CONDITION_KEYS, CONDITIONS, VIEWS, type View } from "@/lib/catalog";
+import { CONDITION_KEYS, CONDITIONS, VIEWS, type Condition, type ConditionReport, type View } from "@/lib/catalog";
 
 const HINTS: Record<View, string> = { front: "Toe facing you", left: "Toe pointing left", back: "Heel facing you", right: "Toe pointing right" };
 type Photo = { blob: Blob; url: string };
@@ -24,6 +24,11 @@ export function SellForm() {
   const router = useRouter();
   const [photos, setPhotos] = useState<Partial<Record<View, Photo>>>({});
   const [defects, setDefects] = useState<Defect[]>([]);
+  const [condition, setCondition] = useState<Condition | null>(null);
+  const [report, setReport] = useState<ConditionReport | null>(null);
+  const [disputed, setDisputed] = useState<number[]>([]);
+  const [checking, setChecking] = useState(false);
+  const [checkError, setCheckError] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -32,18 +37,44 @@ export function SellForm() {
     try {
       const photo = await shrink(file);
       setPhotos((all) => ({ ...all, [view]: photo }));
+      // A check only counts for the photos it saw.
+      setReport(null);
+      setDisputed([]);
       setError("");
     } catch {
       setError("That photo couldn't be opened. Try a JPG or PNG.");
     }
   }
 
+  const ready = VIEWS.every((v) => photos[v]);
+
+  function addPhotosTo(body: FormData) {
+    for (const view of VIEWS) body.set(`photo_${view}`, photos[view]!.blob, `${view}.jpg`);
+    return body;
+  }
+
+  async function check() {
+    setChecking(true);
+    setCheckError("");
+    try {
+      const response = await fetch("/api/condition-check", { method: "POST", body: addPhotosTo(new FormData()) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      if (result.problem) throw new Error(result.problem);
+      setReport(result);
+      setCondition(result.grade);
+    } catch (e) {
+      setCheckError(e instanceof Error && e.message ? e.message : "The check didn't work this time. Try again, or fill in the condition yourself.");
+    }
+    setChecking(false);
+  }
+
   async function publish(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const missing = VIEWS.filter((v) => !photos[v]);
     if (missing.length) return setError(`Add the missing photos: ${missing.join(", ")}.`);
-    const body = new FormData(event.currentTarget);
-    for (const view of VIEWS) body.set(`photo_${view}`, photos[view]!.blob, `${view}.jpg`);
+    const body = addPhotosTo(new FormData(event.currentTarget));
+    body.set("disputed", JSON.stringify(disputed));
     body.set("defects", JSON.stringify(defects.filter((d) => d.note.trim()).map(({ view, note }) => ({ view, note }))));
     setSaving(true);
     setError("");
@@ -74,7 +105,7 @@ export function SellForm() {
               {photos[view] ? <img src={photos[view].url} alt={`Your ${view} photo`} /> : <span className="slot-empty">Add photo</span>}
               <span className="slot-name">{view}</span>
               <span className="muted">{HINTS[view]}</span>
-              <input type="file" accept="image/jpeg,image/png,image/webp" aria-label={`${view} photo`} onChange={(e) => addPhoto(view, e.target.files?.[0])} />
+              <input type="file" accept="image/*" disabled={checking || saving} aria-label={`${view} photo`} onChange={(e) => addPhoto(view, e.target.files?.[0])} />
             </label>
           ))}
         </div>
@@ -90,12 +121,41 @@ export function SellForm() {
       </section>
       <section>
         <h2>Condition</h2>
+        {!report && (
+          <>
+            <p className="muted">AI can look at your photos and suggest a grade and any wear. It takes up to a minute. Buyers see that the pair was checked.</p>
+            <button type="button" className="button dark" onClick={check} disabled={!ready || checking}>{checking ? "Checking your photos…" : "Check my photos"}</button>
+            {!ready && <p className="muted">Add all four photos first.</p>}
+            {checkError && <p className="error" role="alert">{checkError}</p>}
+          </>
+        )}
         <div className="choices">
           {CONDITION_KEYS.map((c) => (
-            <label key={c}><input type="radio" name="condition" value={c} required /><span>{CONDITIONS[c]}</span></label>
+            <label key={c}><input type="radio" name="condition" value={c} required checked={condition === c} onChange={() => setCondition(c)} /><span>{CONDITIONS[c]}</span></label>
           ))}
         </div>
-        <h3>Visible wear</h3>
+        {report && condition !== report.grade && <p>The AI suggested {CONDITIONS[report.grade]}. Buyers will see both.</p>}
+        {report && (
+          <>
+            <h3>Found by AI</h3>
+            {report.wear.length ? (
+              <ul className="wear findings">
+                {report.wear.map((w, i) => {
+                  const wrong = disputed.includes(i);
+                  return (
+                    <li key={i}>
+                      <span>{w.note} <span className="muted">({w.view} photo{wrong && ", buyers will see that you disagree"})</span></span>
+                      <button type="button" className="link" onClick={() => setDisputed(wrong ? disputed.filter((x) => x !== i) : [...disputed, i])}>{wrong ? "Undo" : "This is wrong"}</button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p>No visible wear.</p>
+            )}
+          </>
+        )}
+        <h3>{report ? "Anything the AI missed" : "Visible wear"}</h3>
         <p className="muted">Point out creases, stains or damage, and which photo shows each one.</p>
         {defects.map((d) => (
           <div key={d.key} className="defect-row">

@@ -111,3 +111,6 @@ input:not([type="radio"], [type="file"]), select, textarea { width: 100%; min-he
 .try-on-hint { position: absolute; left: 50%; bottom: 32px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 6px; background: var(--ink); color: #fff; }
 .try-on-close { position: absolute; top: 16px; right: 16px; background: #fff; }
 .try-on-debug { position: absolute; top: 16px; left: 16px; background: #fff; }
+.findings { margin: 0; padding: 0; }
+.findings li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.findings .link { flex: none; }

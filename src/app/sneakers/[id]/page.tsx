@@ -44,13 +44,25 @@ export default async function SneakerPage({ params }: Props) {
         <ol className="scale">
           {CONDITION_KEYS.map((c) => <li key={c} aria-current={c === listing.condition || undefined}>{CONDITIONS[c]}</li>)}
         </ol>
-        {listing.defects.length ? (
-          <ul className="wear">
-            {listing.defects.map((d) => <li key={d.id}>{d.note} <span className="muted">({d.view} photo)</span></li>)}
-          </ul>
-        ) : (
-          <p className="muted">The seller hasn&apos;t pointed out any wear. Check the photos.</p>
+        {listing.ai_condition && listing.ai_condition !== listing.condition && (
+          <p>The seller chose this grade. The AI check suggested <strong>{CONDITIONS[listing.ai_condition]}</strong>.</p>
         )}
+        {listing.defects.length > 0 && (
+          <ul className="wear">
+            {listing.defects.map((d) => (
+              <li key={d.id}>
+                {d.note} <span className="muted">({d.view} photo{d.source === "ai" && ", found by AI"}{d.source === "ai_disputed" && ", found by AI, seller disagrees"})</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="muted">
+          {listing.ai_condition
+            ? "AI checked these photos. It can miss things, so look at them yourself."
+            : listing.defects.length
+              ? "The seller described the wear. AI hasn't checked these photos."
+              : "The seller hasn't pointed out any wear, and AI hasn't checked these photos. Look at them closely."}
+        </p>
         {listing.description && <p className="description">{listing.description}</p>}
       </div>
     </div>

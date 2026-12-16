@@ -2,7 +2,9 @@ import "server-only";
 
 // Real fal costs money, so having a key isn't enough: it must also be switched on.
 export const isLive = process.env.FAL_LIVE === "1";
-const QUEUE = isLive ? "https://queue.fal.run" : (process.env.FAL_FAKE_URL ?? "http://127.0.0.1:5436");
+const FAKE = process.env.FAL_FAKE_URL ?? "http://127.0.0.1:5436";
+const QUEUE = isLive ? "https://queue.fal.run" : FAKE;
+const DIRECT = isLive ? "https://fal.run" : FAKE;
 
 export type FalJob = { statusUrl: string; responseUrl: string };
 export type JobState = { state: "running" } | { state: "done"; output: unknown } | { state: "failed"; reason: string };
@@ -23,7 +25,7 @@ async function call(url: string, input?: unknown) {
     method: input ? "POST" : "GET",
     headers: { "Content-Type": "application/json", ...(isLive && { Authorization: `Key ${process.env.FAL_KEY}` }) },
     body: input ? JSON.stringify(input) : undefined,
-    signal: AbortSignal.timeout(60_000),
+    signal: AbortSignal.timeout(120_000),
     cache: "no-store",
   });
   if (!response.ok) throw new FalRefused(response.status, await response.text());
@@ -34,6 +36,9 @@ export async function submitJob(endpoint: string, input: unknown): Promise<FalJo
   const job = await call(`${QUEUE}/${endpoint}`, input);
   return { statusUrl: job.status_url, responseUrl: job.response_url };
 }
+
+/** For quick models: waits for the answer instead of queueing a job. */
+export const runNow = (endpoint: string, input: unknown): Promise<unknown> => call(`${DIRECT}/${endpoint}`, input);
 
 /** Throws when fal can't be reached or has a temporary problem. The job may still be fine. */
 export async function checkJob(job: FalJob): Promise<JobState> {

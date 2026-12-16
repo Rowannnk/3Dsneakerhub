@@ -23,5 +23,8 @@ export function reserve(userId: string, kind: keyof typeof DAILY_PER_USER, costU
   });
 }
 
+/** Replaces the amount held back with the real cost. */
+export const settle = (id: string, costUsd: number) => sql`update ai_requests set cost_usd = ${costUsd} where id = ${id}`;
+
 /** Only for requests that certainly weren't started. */
 export const release = (id: string) => sql`delete from ai_requests where id = ${id}`;
