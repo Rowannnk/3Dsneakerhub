@@ -1,5 +1,6 @@
 "use client";
 import "./sign-in.css";
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { authenticate } from "../actions";
 import { AuthArt } from "./auth-art";
@@ -9,7 +10,7 @@ const REASONS: Record<string, string> = {
   "/checkout": "You need an account to buy, so you can follow your order.",
 };
 
-export function AuthForm({ next }: { next: string }) {
+export function AuthForm({ next, canReset }: { next: string; canReset: boolean }) {
   const [creating, setCreating] = useState(false);
   const [state, action, pending] = useActionState(authenticate, null);
   return (
@@ -28,6 +29,7 @@ export function AuthForm({ next }: { next: string }) {
           {state && <p className="error" role="alert">{state.error}</p>}
           <button className="button" disabled={pending}>{creating ? "Create account" : "Sign in"}</button>
         </form>
+        {canReset && !creating && <Link href="/forgot-password" className="link-line">Forgot your password?</Link>}
         <button className="link" onClick={() => setCreating(!creating)}>
           {creating ? "I already have an account" : "Create an account"}
         </button>

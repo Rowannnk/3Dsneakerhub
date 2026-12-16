@@ -9,3 +9,5 @@
   .auth-card { max-width: none; padding: 24px 20px; border-radius: 20px; }
   .auth-art { display: none; }
 }
+.link-line { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: -12px; text-underline-offset: 3px; }
+main > .auth-card { margin: 24px auto 0; }

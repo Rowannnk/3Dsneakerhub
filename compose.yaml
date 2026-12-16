@@ -36,6 +36,9 @@ services:
       test: ["CMD", "nc", "-z", "127.0.0.1", "5438"]
       interval: 1s
       retries: 30
+  mail:
+    image: axllent/mailpit:v1.27
+    ports: ["127.0.0.1:5439:1025", "127.0.0.1:5440:8025"]
   files:
     image: rustfs/rustfs:1.0.7
     environment:
