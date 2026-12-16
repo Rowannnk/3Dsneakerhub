@@ -3,6 +3,7 @@ const PATHS = {
   search: <><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></>,
   brands: <><circle cx="7.5" cy="7.5" r="3" /><circle cx="16.5" cy="7.5" r="3" /><circle cx="7.5" cy="16.5" r="3" /><circle cx="16.5" cy="16.5" r="3" /></>,
   account: <><circle cx="12" cy="8" r="3.75" /><path d="M4.5 20c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5" /></>,
+  cart: <><path d="M5 8h14l-1 11.5a1 1 0 0 1-1 .5H7a1 1 0 0 1-1-.5z" /><path d="M9 10.5V7a3 3 0 0 1 6 0v3.5" /></>,
   plus: <path d="M12 5v14M5 12h14" />,
   back: <path d="m14.5 5-7 7 7 7" />,
   next: <path d="m9.5 5 7 7-7 7" />,

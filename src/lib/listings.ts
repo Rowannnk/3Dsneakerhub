@@ -91,6 +91,28 @@ export type BrandCount = Awaited<ReturnType<typeof brandCounts>>[number];
 export const sellerListings = (sellerId: string) => sql<ListingCard[]>`
   select ${card} from listings l where l.seller_id = ${sellerId} order by l.created_at desc`;
 
+export type CartPair = {
+  id: string;
+  title: string;
+  state: "available" | "own" | "gone";
+  price_thb: number;
+  size_us: string;
+  condition: Condition | null;
+  cover: string | null;
+};
+
+/** Answers for every id, in the same order, also when the pair no longer exists. */
+export async function cartPairs(ids: string[], buyerId?: string): Promise<CartPair[]> {
+  const known = ids.filter((id) => z.uuid().safeParse(id).success);
+  const rows = await sql<(ListingCard & { seller_id: string })[]>`select ${card}, l.seller_id from listings l where l.id = any(${known}::uuid[])`;
+  return ids.map((id) => {
+    const row = rows.find((r) => r.id === id);
+    if (!row) return { id, title: "A pair that was removed", state: "gone", price_thb: 0, size_us: "", condition: null, cover: null };
+    const state = row.seller_id === buyerId ? "own" : row.status === "active" ? "available" : "gone";
+    return { id, title: `${row.brand} ${row.model}`, state, price_thb: row.price_thb, size_us: row.size_us, condition: row.condition, cover: row.cutout ?? row.cover };
+  });
+}
+
 export async function getListing(id: string): Promise<ListingDetail | null> {
   if (!z.uuid().safeParse(id).success) return null;
   const [row] = await sql<Omit<ListingDetail, "photos" | "defects">[]>`

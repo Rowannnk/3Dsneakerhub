@@ -6,6 +6,7 @@ import { currentUser } from "@/lib/auth";
 import { CONDITION_KEYS, CONDITIONS, formatPrice } from "@/lib/catalog";
 import { getListing } from "@/lib/listings";
 import { getModel } from "@/lib/model-3d";
+import { CartButton } from "./cart-button";
 import { Make3d } from "./make-3d";
 import { PairTabs } from "./pair-tabs";
 import { Viewer } from "./viewer";
@@ -77,14 +78,15 @@ export default async function SneakerPage({ params }: Props) {
           <div className="actions">
             {listing.status === "sold" ? (
               <p className="notice">This pair has been sold.</p>
-            ) : isOwner ? null : user ? (
-              <a className="button" href={`mailto:${listing.seller_email}?subject=${encodeURIComponent(`SneakerX: ${title}`)}`}><Icon name="mail" />Contact seller</a>
-            ) : (
-              <Link className="button" href="/sign-in">Sign in to contact the seller</Link>
-            )}
+            ) : !isOwner && <CartButton id={id} />}
             {/* A full page load, so the camera page starts clean. */}
             {model.status === "ready" && <a className="button light" href={`/sneakers/${id}/try-on`}><Icon name="scan" />Try on your feet</a>}
           </div>
+          {!isOwner && (
+            <a className="contact" href={user ? `mailto:${listing.seller_email}?subject=${encodeURIComponent(`SneakerX: ${title}`)}` : "/sign-in"}>
+              <Icon name="mail" />{user ? "Ask the seller a question" : "Sign in to ask the seller a question"}
+            </a>
+          )}
           {isOwner && <Make3d listingId={id} model={model} />}
           <PairTabs tabs={[{ label: "Condition", content: condition }, { label: "Details", content: details }]} />
         </div>
