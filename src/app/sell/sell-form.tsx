@@ -171,8 +171,9 @@ export function SellForm() {
         )}
         <label>Anything else<textarea name="description" rows={4} maxLength={1000} /></label>
       </section>
+      <p className="muted">Buyers who sign in can see your email address, so they can contact you.</p>
       {error && <p className="error" role="alert">{error}</p>}
-      <button className="button" disabled={saving}>{saving ? "Publishing…" : "Publish listing"}</button>
+      <button className="button" disabled={saving || checking}>{saving ? "Publishing…" : "Publish listing"}</button>
     </form>
   );
 }

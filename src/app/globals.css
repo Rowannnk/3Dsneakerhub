@@ -114,3 +114,4 @@ input:not([type="radio"], [type="file"]), select, textarea { width: 100%; min-he
 .findings { margin: 0; padding: 0; }
 .findings li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
 .findings .link { flex: none; }
+.card-actions { display: flex; gap: 20px; }

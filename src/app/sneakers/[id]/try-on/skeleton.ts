@@ -1,6 +1,6 @@
 import type { Foot } from "./foot-tracking";
 
-// Debug view of what the tracker sees, before any smoothing. Points are in the tracker's own order.
+// Add ?debug to the try-on address to see this. Debug view of what the tracker sees, before any smoothing. Points are in the tracker's own order.
 const POINTS = ["ankle back", "ankle out", "ankle in", "ankle front", "heel out", "heel in", "little toe", "middle toe", "big toe"];
 const LINES = [
   [0, 1], [1, 3], [3, 2], [2, 0], // round the ankle

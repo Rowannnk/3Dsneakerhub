@@ -3,9 +3,13 @@ import { randomBytes, randomUUID, scryptSync } from "node:crypto";
 import { copyFile, mkdir, rm } from "node:fs/promises";
 import postgres from "postgres";
 
-const sql = postgres(process.env.DATABASE_URL ?? "postgres://sneakerx:sneakerx@127.0.0.1:5435/sneakerx");
+const DATABASE_URL = process.env.DATABASE_URL ?? "postgres://sneakerx:sneakerx@127.0.0.1:5435/sneakerx";
 const EMAIL = "demo@sneakerx.test";
-const PASSWORD = "sneakerx-demo";
+const isLocal = ["127.0.0.1", "localhost"].includes(new URL(DATABASE_URL).hostname);
+// The local password is in this public file, so a live site needs its own.
+const PASSWORD = process.env.DEMO_PASSWORD ?? (isLocal ? "sneakerx-demo" : null);
+if (!PASSWORD) throw new Error("Set DEMO_PASSWORD before seeding a database that isn't on this computer.");
+const sql = postgres(DATABASE_URL);
 const uploads = new URL("../data/uploads/", import.meta.url);
 
 const listings = [
@@ -39,4 +43,4 @@ await sql.begin(async (tx) => {
   }
 });
 await sql.end();
-console.log(`Added ${listings.length} sample listings. Demo seller: ${EMAIL} / ${PASSWORD}`);
+console.log(`Added ${listings.length} sample listings. Demo seller: ${EMAIL}${isLocal ? ` / ${PASSWORD}` : ""}`);

@@ -46,9 +46,9 @@ Accounts, selling, search, sneaker page, sample 3D.
 Patrick doesn't have enough used pairs. So the condition check ships without a measured pass rate, and HW3's "LLM with evals" can't be claimed. The HW3 features are now external integration (3D), accounts, database and search.
 
 ### Phase 5. Ready for strangers
-- Delete a listing, a friendly error page, secure cookies, limits on sign-in attempts, a private demo password.
+- Done: delete a listing, a friendly error page, secure cookies, limits on sign-in attempts, a private demo password, security headers.
 - Test on a real iPhone, including HEIC photos.
-- Take the tracking points off the try-on screen, or hide them by default (`skeleton.ts`).
+- Done: tracking points are hidden. Add `?debug` to the try-on address to see them.
 - 3 to 5 people try to sell and to buy. Write down what confused them and fix the worst items. Use this for the "what changed after testing" slide, together with Session 11 feedback.
 - Check: someone new lists a pair without help.
 

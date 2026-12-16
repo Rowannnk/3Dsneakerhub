@@ -3,13 +3,13 @@ import { useRef, useState } from "react";
 import { CameraError, startTryOn } from "./foot-tracking";
 import { drawSkeleton } from "./skeleton";
 
-type Props = { listingId: string; title: string; modelUrl: string; isSample: boolean };
+type Props = { listingId: string; title: string; modelUrl: string; isSample: boolean; debug: boolean };
 
-export function TryOn({ listingId, title, modelUrl, isSample }: Props) {
+export function TryOn({ listingId, title, modelUrl, isSample, debug }: Props) {
   const video = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const skeleton = useRef<HTMLCanvasElement>(null);
-  const [showSkeleton, setShowSkeleton] = useState(true);
+  const [showSkeleton, setShowSkeleton] = useState(debug);
   const [state, setState] = useState<"intro" | "loading" | "running">("intro");
   const [feet, setFeet] = useState(0);
   const [error, setError] = useState("");
@@ -49,7 +49,7 @@ export function TryOn({ listingId, title, modelUrl, isSample }: Props) {
           {feet ? (isSample ? "Sample shoe, not this pair" : "Shows the look, not the fit") : "Point the camera at your feet"}
         </p>
       )}
-      {state === "running" && (
+      {debug && state === "running" && (
         <button className="button light try-on-debug" onClick={() => setShowSkeleton(!showSkeleton)}>{showSkeleton ? "Hide points" : "Show points"}</button>
       )}
       {/* A full page load, so leaving always turns the camera off. */}

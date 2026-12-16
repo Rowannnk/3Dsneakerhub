@@ -14,17 +14,30 @@ export function hashPassword(password: string) {
   return `${salt}:${scryptSync(password, salt, 64).toString("hex")}`;
 }
 
+const MAX_FAILURES = 10;
+
+/** Ten wrong passwords for one email block it for 15 minutes, so passwords can't be guessed by brute force. */
+export async function isBlocked(email: string) {
+  await sql`delete from failed_sign_ins where created_at < now() - interval '15 minutes'`;
+  const [row] = await sql<{ n: number }[]>`select count(*)::int as n from failed_sign_ins where email = ${email}`;
+  return row.n >= MAX_FAILURES;
+}
+export const recordFailure = (email: string) => sql`insert into failed_sign_ins (email) values (${email})`;
+export const clearFailures = (email: string) => sql`delete from failed_sign_ins where email = ${email}`;
+
 export function checkPassword(password: string, stored: string) {
   const [salt, hash] = stored.split(":");
   return timingSafeEqual(scryptSync(password, salt, 64), Buffer.from(hash, "hex"));
 }
 
 export async function startSession(userId: string) {
+  await sql`delete from sessions where expires_at < now()`;
   const token = randomBytes(32).toString("hex");
   await sql`insert into sessions (token_hash, user_id, expires_at)
             values (${hashToken(token)}, ${userId}, now() + make_interval(days => ${DAYS}))`;
   (await cookies()).set(COOKIE, token, {
     httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
     maxAge: DAYS * 86400,

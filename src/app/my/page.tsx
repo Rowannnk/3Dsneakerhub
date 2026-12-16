@@ -5,6 +5,7 @@ import { ListingGrid } from "@/components/listing-grid";
 import { currentUser } from "@/lib/auth";
 import { sellerListings } from "@/lib/listings";
 import { setStatus } from "../actions";
+import { DeleteListing } from "./delete-listing";
 
 export const metadata: Metadata = { title: "My listings" };
 
@@ -19,11 +20,14 @@ export default async function MyListings() {
         <ListingGrid
           listings={listings}
           footer={(l) => (
+            <div className="card-actions">
             <form action={setStatus}>
               <input type="hidden" name="id" value={l.id} />
               <input type="hidden" name="status" value={l.status === "sold" ? "active" : "sold"} />
               <button className="link">{l.status === "sold" ? "Put back on sale" : "Mark as sold"}</button>
             </form>
+            <DeleteListing id={l.id} title={`${l.brand} ${l.model}`} />
+            </div>
           )}
         />
       ) : (

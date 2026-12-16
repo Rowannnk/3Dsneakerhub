@@ -2,8 +2,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { checkPassword, currentUser, endSession, hashPassword, startSession } from "@/lib/auth";
+import { checkPassword, clearFailures, currentUser, endSession, hashPassword, isBlocked, recordFailure, startSession } from "@/lib/auth";
 import { sql } from "@/lib/db";
+import { deleteFiles } from "@/lib/files";
 import { requestModel, type RequestResult } from "@/lib/model-3d";
 
 const credentials = z.object({
@@ -27,9 +28,14 @@ export async function authenticate(_: AuthState, form: FormData): Promise<AuthSt
     if (!user) return { error: "That email already has an account. Sign in instead." };
     await startSession(user.id);
   } else {
+    if (await isBlocked(email)) return { error: "Too many wrong passwords. Wait 15 minutes, then try again." };
     const [user] = await sql<{ id: string; password_hash: string }[]>`
       select id, password_hash from users where email = ${email}`;
-    if (!user || !checkPassword(password, user.password_hash)) return { error: "Wrong email or password." };
+    if (!user || !checkPassword(password, user.password_hash)) {
+      await recordFailure(email);
+      return { error: "Wrong email or password." };
+    }
+    await clearFailures(email);
     await startSession(user.id);
   }
   redirect(form.get("next") === "/sell" ? "/sell" : "/my");
@@ -53,6 +59,19 @@ export async function setStatus(form: FormData) {
   const { id } = await ownListing(form);
   const status = z.enum(["active", "sold"]).parse(form.get("status"));
   await sql`update listings set status = ${status} where id = ${id}`;
+  revalidatePath("/", "layout");
+}
+
+export async function deleteListing(form: FormData) {
+  const { id } = await ownListing(form);
+  const files = await sql.begin(async (tx) => {
+    const rows = await tx<{ file: string }[]>`
+      select file from photos where listing_id = ${id}
+      union all select replace(url, '/files/', '') from models_3d where listing_id = ${id} and url like '/files/%'`;
+    await tx`delete from listings where id = ${id}`;
+    return rows.map((r) => r.file);
+  });
+  await deleteFiles(files);
   revalidatePath("/", "layout");
 }
 
