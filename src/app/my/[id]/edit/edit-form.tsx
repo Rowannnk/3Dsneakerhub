@@ -1,7 +1,8 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { WearFields, wearJson, type Defect } from "@/app/sell/wear-fields";
 import type { View } from "@/lib/catalog";
+import { DROPPED, useFormAction } from "@/lib/use-form-action";
 import { editListing } from "./actions";
 
 type Props = { id: string; sizeUs: number; price: number; description: string; defects: { view: View; note: string }[] };
@@ -11,9 +12,9 @@ export function EditForm({ id, sizeUs, price: oldPrice, ...listing }: Props) {
   const [price, setPrice] = useState(String(oldPrice));
   const [description, setDescription] = useState(listing.description);
   const [defects, setDefects] = useState<Defect[]>(listing.defects.map((d, key) => ({ key, view: d.view, note: d.note })));
-  const [error, action, pending] = useActionState(editListing, null);
+  const { state: error, pending, form } = useFormAction(editListing, DROPPED);
   return (
-    <form action={action} className="sell-card edit-form">
+    <form {...form} className="sell-card edit-form">
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="defects" value={wearJson(defects)} />
       <div className="fields">

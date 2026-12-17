@@ -1,7 +1,8 @@
 "use client";
 import "./sign-in.css";
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useState } from "react";
+import { DROPPED, useFormAction } from "@/lib/use-form-action";
 import { authenticate } from "../actions";
 import { AuthArt } from "./auth-art";
 
@@ -12,13 +13,13 @@ const REASONS: Record<string, string> = {
 
 export function AuthForm({ next, canReset }: { next: string; canReset: boolean }) {
   const [creating, setCreating] = useState(false);
-  const [state, action, pending] = useActionState(authenticate, null);
+  const { state, pending, form } = useFormAction(authenticate, { error: DROPPED });
   return (
     <div className="auth">
       <div className="auth-card">
         <h1>{creating ? "Create your account" : "Sign in"}</h1>
         <p className="muted">{REASONS[next] ?? "Buy, sell and follow your orders."}</p>
-        <form action={action} className="stack">
+        <form {...form} className="stack">
           <input type="hidden" name="next" value={next} />
           <input type="hidden" name="mode" value={creating ? "create" : "sign-in"} />
           {creating && <label>Name<input name="name" autoComplete="name" required maxLength={60} /></label>}

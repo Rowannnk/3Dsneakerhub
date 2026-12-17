@@ -7,7 +7,7 @@ import { settleCheckout } from "@/lib/checkout";
 import { checkoutOrders, ownCheckout } from "@/lib/orders";
 import { StatePage } from "../../state-page";
 import { OrderLines } from "../../orders/order-lines";
-import { ClearCart } from "./clear-cart";
+import { ClearCheckout } from "./clear-checkout";
 
 export const metadata: Metadata = { title: "Your order" };
 
@@ -37,7 +37,7 @@ export default async function Done({ searchParams }: { searchParams: Promise<{ i
   const orders = await checkoutOrders(id);
   return (
     <>
-      <ClearCart ids={orders.map((o) => o.listing_id)} />
+      <ClearCheckout ids={orders.map((o) => o.listing_id)} userId={user.id} />
       <h1>Thank you, it&apos;s yours</h1>
       <p className="muted">{orders.length === 1 ? "The seller can see your order and will ship it." : "Each pair is its own order, because they may come from different sellers."}</p>
       <OrderLines orders={orders} as="buyer" />

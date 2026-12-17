@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { currentUser } from "@/lib/auth";
 import { MAX_PAIRS } from "@/lib/catalog";
-import { startCheckout, type Delivery } from "@/lib/checkout";
+import { startCheckout } from "@/lib/checkout";
 
 const deliverySchema = z.object({
   name: z.string().trim().min(1, "Enter the name for the delivery.").max(80),
@@ -20,19 +20,16 @@ const REFUSALS = {
   payment_down: "The payment page couldn't be opened. Nothing was charged. Try again in a moment.",
 };
 
-export type CheckoutState = { error: string; delivery: Partial<Delivery> } | null;
-
-export async function pay(_: CheckoutState, form: FormData): Promise<CheckoutState> {
+export async function pay(_: string | null, form: FormData): Promise<string | null> {
   const user = await currentUser();
   if (!user) redirect("/sign-in?next=/checkout");
-  const entered = { name: String(form.get("name") ?? ""), phone: String(form.get("phone") ?? ""), address: String(form.get("address") ?? "") };
-  const delivery = deliverySchema.safeParse(entered);
-  if (!delivery.success) return { error: delivery.error.issues[0].message, delivery: entered };
+  const delivery = deliverySchema.safeParse(Object.fromEntries(form));
+  if (!delivery.success) return delivery.error.issues[0].message;
   const cart = cartSchema.safeParse({ ids: [...new Set(form.getAll("id"))], total: form.get("total") });
-  if (!cart.success) return { error: REFUSALS.gone, delivery: entered };
+  if (!cart.success) return REFUSALS.gone;
 
   const origin = (await headers()).get("origin")!;
   const result = await startCheckout(user, cart.data.ids, delivery.data, cart.data.total, origin);
-  if (!result.ok) return { error: REFUSALS[result.reason], delivery: entered };
+  if (!result.ok) return REFUSALS[result.reason];
   redirect(result.url);
 }

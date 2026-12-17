@@ -1,10 +1,10 @@
 "use client";
 import Link from "next/link";
-import { useActionState } from "react";
-import { askForReset } from "./actions";
+import { DROPPED, useFormAction } from "@/lib/use-form-action";
+import { askForReset, type ResetState } from "./actions";
 
 export function ForgotForm() {
-  const [state, action, pending] = useActionState(askForReset, null);
+  const { state, pending, form } = useFormAction<NonNullable<ResetState>>(askForReset, { error: DROPPED });
   if (state && "sent" in state) {
     return (
       <div className="auth-card">
@@ -18,7 +18,7 @@ export function ForgotForm() {
     <div className="auth-card">
       <h1>Forgot your password?</h1>
       <p className="muted">We&apos;ll email you a link to choose a new one.</p>
-      <form action={action} className="stack">
+      <form {...form} className="stack">
         <label>Email<input name="email" type="email" autoComplete="email" required /></label>
         {state && <p className="error" role="alert">{state.error}</p>}
         <button className="button" disabled={pending}>Email me a link</button>

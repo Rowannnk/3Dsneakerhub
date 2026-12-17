@@ -4,11 +4,13 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ShoeOutline } from "../shoe-outline";
 import { BRANDS } from "@/lib/brands";
+import { sendForm } from "@/lib/send-form";
 import { shrinkPhoto } from "@/lib/shrink-photo";
 import { WearFields, wearJson, type Defect } from "./wear-fields";
 import { CONDITION_KEYS, CONDITIONS, VIEWS, formatPrice, type Condition, type ConditionReport, type View } from "@/lib/catalog";
 
 const HINTS: Record<View, string> = { front: "Toe facing you", left: "Toe pointing left", back: "Heel facing you", right: "Toe pointing right" };
+const CHECK_FAILED = "The check didn't work this time. Try again, or fill in the condition yourself.";
 type Photo = { blob: Blob; url: string };
 
 // Vercel refuses uploads over 4.5 MB, so each of the four photos stays under 1 MB.
@@ -30,6 +32,7 @@ export function SellForm() {
   const [checkError, setCheckError] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [sent, setSent] = useState(0);
   const [fields, setFields] = useState({ brand: "", model: "", size_us: "", price: "" });
   const field = (name: keyof typeof fields) => ({ name, value: fields[name], onChange: (e: React.ChangeEvent<HTMLInputElement>) => setFields((all) => ({ ...all, [name]: e.target.value })) });
 
@@ -62,14 +65,12 @@ export function SellForm() {
     setChecking(true);
     setCheckError("");
     try {
-      const response = await fetch("/api/condition-check", { method: "POST", body: addPhotosTo(new FormData()) });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error);
+      const result = await sendForm<ConditionReport>("/api/condition-check", addPhotosTo(new FormData()), { failed: CHECK_FAILED, lost: CHECK_FAILED });
       if (result.problem) throw new Error(result.problem);
       setReport(result);
       setCondition(result.grade);
     } catch (e) {
-      setCheckError(e instanceof Error && e.message ? e.message : "The check didn't work this time. Try again, or fill in the condition yourself.");
+      setCheckError((e as Error).message);
     }
     setChecking(false);
   }
@@ -82,14 +83,16 @@ export function SellForm() {
     body.set("disputed", JSON.stringify(disputed));
     body.set("defects", wearJson(defects));
     setSaving(true);
+    setSent(0);
     setError("");
     try {
-      const response = await fetch("/api/listings", { method: "POST", body });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error);
-      router.push(`/sneakers/${result.id}`);
+      const { id } = await sendForm<{ id: string }>("/api/listings", body, {
+        failed: "The listing couldn't be saved. Your photos and details are still here, so try again.",
+        lost: "The connection dropped at the last moment, so your pair may already be published. Look under Listings in your account before you try again.",
+      }, setSent);
+      router.push(`/sneakers/${id}`);
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : "The listing couldn't be saved. Try again.");
+      setError((e as Error).message);
       setSaving(false);
     }
   }
@@ -202,7 +205,7 @@ export function SellForm() {
         <p className="muted">Once it&apos;s published, the shoe is cut out of its background for this card. Your photos stay as they are on the pair&apos;s page.</p>
         <p className="muted">Buyers who sign in can see your email address, so they can contact you.</p>
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="button" disabled={saving || checking}>{saving ? "Publishing…" : "Publish listing"}</button>
+        <button className="button" disabled={saving || checking}>{!saving ? "Publish listing" : sent < 1 ? `Uploading ${Math.round(sent * 100)}%` : "Publishing…"}</button>
       </aside>
     </form>
   );

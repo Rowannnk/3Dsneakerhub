@@ -8,11 +8,12 @@ import { CheckoutForm } from "./checkout-form";
 export const metadata: Metadata = { title: "Check out" };
 
 export default async function CheckoutPage() {
-  if (!(await currentUser())) redirect("/sign-in?next=/checkout");
+  const user = await currentUser();
+  if (!user) redirect("/sign-in?next=/checkout");
   return (
     <>
       <h1>Check out</h1>
-      {canPay ? <CheckoutForm /> : <p className="notice">Payments aren&apos;t set up on this site yet.</p>}
+      {canPay ? <CheckoutForm userId={user.id} /> : <p className="notice">Payments aren&apos;t set up on this site yet.</p>}
     </>
   );
 }
