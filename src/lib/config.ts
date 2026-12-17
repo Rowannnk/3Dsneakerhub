@@ -19,6 +19,9 @@ const isOnline = isVercel || !["127.0.0.1", "localhost"].includes(new URL(databa
 export const stripeKey = process.env.STRIPE_SECRET_KEY || null;
 if (stripeKey && !/^(sk|rk)_test_/.test(stripeKey)) throw new Error("STRIPE_SECRET_KEY must be a test key. It starts with sk_test_.");
 
+// For testing: a paid order leaves its pair on sale, so it can be bought again.
+export const keepStock = process.env.KEEP_STOCK === "1";
+
 // The names Neon uses for its storage settings.
 export const storage =
   isOnline || process.env.AWS_ENDPOINT_URL_S3

@@ -32,6 +32,8 @@ pnpm dev     # http://localhost:3000
 
 Put your Stripe **test** key in `.env.local` as `STRIPE_SECRET_KEY` to use Stripe's own payment page. Without it, the fake page is used. The app refuses a live key, so it can't take real money. Pay with card `4242 4242 4242 4242`, any future date and any CVC.
 
+Set `KEEP_STOCK=1` while testing. Paid pairs then stay on sale, so you can buy the same pair again without listing and scanning it again. The order itself is normal. A pair is still on hold while someone is on the payment page. Without the flag, a paid pair is sold.
+
 If a seller disagrees with a problem report, you decide. `pnpm order:refund <order id>` refunds the buyer, and `pnpm online:refund <order id>` does it on the live site. The order id is at the end of the order page's address. To side with the seller, do nothing.
 
 `PLAN-BUYING.md` explains how buying works.
@@ -79,6 +81,7 @@ The app runs on Vercel. Neon holds both the database and the files. The code is 
 | `FAL_LIVE` | `1`. Without it, AI checks and 3D previews are unavailable online |
 | `AI_BUDGET_USD` | The most the site may spend on AI in total, for example `3` |
 | `STRIPE_SECRET_KEY` | Your Stripe test key, `sk_test_...`. Without it, nobody can check out online |
+| `KEEP_STOCK` | Optional. `1` keeps paid pairs on sale, for testing |
 | `SMTP_URL` | Optional. Without it, "Forgot your password?" is hidden online. For Gmail, make an [app password](https://myaccount.google.com/apppasswords) and use `smtps://you%40gmail.com:app-password@smtp.gmail.com` |
 | `DEMO_PASSWORD` | A private password for the demo seller. Only `pnpm online:seed` needs it |
 

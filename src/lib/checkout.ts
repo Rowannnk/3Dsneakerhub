@@ -1,6 +1,7 @@
 import "server-only";
 import type { User } from "./auth";
 import { SHIPPING } from "./catalog";
+import { keepStock } from "./config";
 import { sql } from "./db";
 import { closePayment, openPayment, readPayment, type PaymentState } from "./stripe";
 
@@ -82,7 +83,7 @@ export async function settleCheckout(checkoutId: string): Promise<"paid" | "open
   }
   await sql.begin(async (tx) => {
     await tx`update checkouts set payment_intent = ${payment.paymentIntent} where id = ${checkoutId}`;
-    await tx`update orders set status = 'paid', paid_at = now() where checkout_id = ${checkoutId} and status = 'held'`;
+    await tx`update orders set status = 'paid', paid_at = now(), uses_stock = ${!keepStock} where checkout_id = ${checkoutId} and status = 'held'`;
   });
   return "paid";
 }
