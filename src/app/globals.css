@@ -116,6 +116,7 @@ input:not([type="radio"], [type="file"]), select, textarea { width: 100%; min-he
 .card-title { font-weight: 600; }
 .card-price { margin-top: 8px; font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .tag { position: absolute; left: 4px; top: 4px; padding: 3px 10px; border-radius: 999px; background: #fff; color: #08120e; font-size: .8125rem; font-weight: 600; }
+.pager { display: flex; align-items: center; justify-content: center; gap: 20px; margin-top: 32px; }
 .empty { display: grid; justify-items: start; gap: 16px; padding: 48px 0; }
 
 .stack { display: grid; gap: 16px; margin: 24px 0 8px; }

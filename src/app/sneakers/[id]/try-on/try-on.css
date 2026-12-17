@@ -29,7 +29,9 @@
 .try-on-name { display: grid; min-width: 0; line-height: 1.3; }
 .try-on-name strong, .try-on-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .try-on-price { font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.try-on-hint { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line); font-size: .9375rem; }
+.try-on-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.try-on-foot .button { flex: none; }
+.try-on-hint { display: flex; align-items: center; gap: 8px; font-size: .9375rem; line-height: 1.3; }
 .try-on-hint::before { content: ""; flex: none; width: 10px; height: 10px; border: 2px solid var(--muted); border-radius: 50%; }
 .try-on-hint[data-found]::before { border-color: var(--accent); background: var(--accent); }
 
@@ -50,7 +52,9 @@
   .try-on-bar { left: max(12px, env(safe-area-inset-left)); transform: none; width: min(340px, calc(100% - 140px)); padding: 8px 14px; gap: 0 12px; }
   .try-on-name { grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; align-items: baseline; }
   .try-on-price { font-size: 1.125rem; }
-  .try-on-hint { margin-top: 4px; padding-top: 4px; border-top: 0; font-size: .875rem; }
+  .try-on-foot { margin-top: 4px; padding-top: 4px; border-top: 0; }
+  .try-on-foot .button { min-height: 44px; }
+  .try-on-hint { font-size: .875rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .try-on-bar { animation: none; }

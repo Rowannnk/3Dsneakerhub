@@ -2,21 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { ListingGrid } from "@/components/listing-grid";
-import { CONDITION_KEYS, CONDITIONS, type Condition } from "@/lib/catalog";
-import { filterOptions, parseFilters, searchListings, type Filters } from "@/lib/listings";
+import { CONDITION_KEYS, CONDITIONS } from "@/lib/catalog";
+import { filterOptions, PAGE_SIZE, parseFilters, searchListings, type Filters } from "@/lib/listings";
 
 export const metadata: Metadata = { title: "Browse" };
 
-function withCondition(filters: Filters, condition?: Condition) {
+function browseLink(filters: Omit<Filters, "page"> & { page?: number }) {
   const query = new URLSearchParams();
-  for (const [key, value] of Object.entries({ ...filters, condition })) if (value) query.set(key, String(value));
+  for (const [key, value] of Object.entries(filters)) if (value) query.set(key, String(value));
   return `/browse?${query}`;
 }
 
 export default async function Browse({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const filters = parseFilters(await searchParams);
+  const { page, ...filters } = parseFilters(await searchParams);
   const filtered = Boolean(filters.q || filters.brand || filters.size || filters.condition || filters.max);
-  const [listings, options] = await Promise.all([searchListings(filters), filterOptions()]);
+  const [listings, options] = await Promise.all([searchListings({ ...filters, page }), filterOptions()]);
+  const total = listings[0]?.total ?? 0;
   // A brand with nothing for sale can still be chosen on the brands page.
   const brands = filters.brand && !options.brands.includes(filters.brand) ? [filters.brand, ...options.brands] : options.brands;
 
@@ -45,24 +46,31 @@ export default async function Browse({ searchParams }: { searchParams: Promise<R
         {filters.condition && <input type="hidden" name="condition" value={filters.condition} />}
       </form>
       <nav className="pills" aria-label="Condition">
-        <Link href={withCondition(filters)} aria-current={!filters.condition || undefined}>All</Link>
+        <Link href={browseLink({ ...filters, condition: undefined })} aria-current={!filters.condition || undefined}>All</Link>
         {CONDITION_KEYS.map((c) => (
-          <Link key={c} href={withCondition(filters, c)} aria-current={c === filters.condition || undefined}>{CONDITIONS[c]}</Link>
+          <Link key={c} href={browseLink({ ...filters, condition: c })} aria-current={c === filters.condition || undefined}>{CONDITIONS[c]}</Link>
         ))}
       </nav>
       {listings.length ? (
         <>
           <div className="section-head results">
-            <p className="muted">{listings.length} {listings.length === 1 ? "pair" : "pairs"}</p>
+            <p className="muted">{total} {total === 1 ? "pair" : "pairs"}</p>
             {filtered && <Link href="/browse">Clear filters</Link>}
           </div>
-          <ListingGrid listings={listings} />
+          <ListingGrid listings={listings} atTop />
+          {total > PAGE_SIZE && (
+            <nav className="pager" aria-label="Pages">
+              {page > 1 && <Link href={browseLink({ ...filters, page: page - 1 })} className="button light">Previous</Link>}
+              <span className="muted">Page {page} of {Math.ceil(total / PAGE_SIZE)}</span>
+              {page * PAGE_SIZE < total && <Link href={browseLink({ ...filters, page: page + 1 })} className="button light">Next</Link>}
+            </nav>
+          )}
         </>
       ) : (
         <div className="empty">
-          <h2>{filtered ? "No pairs match your search" : "No pairs for sale yet"}</h2>
+          <h2>{page > 1 ? "There are no more pairs" : filtered ? "No pairs match your search" : "No pairs for sale yet"}</h2>
           <div className="actions">
-            {filtered && <Link href="/browse" className="button">See all pairs</Link>}
+            {(filtered || page > 1) && <Link href="/browse" className="button">See all pairs</Link>}
             <Link href="/sell" className="button light">Sell a pair</Link>
           </div>
         </div>

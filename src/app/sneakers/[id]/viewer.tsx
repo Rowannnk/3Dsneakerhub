@@ -21,7 +21,7 @@ export function Viewer({ listingId, title, sizeUs, photos, model }: Props) {
     let timer: ReturnType<typeof setTimeout>;
     let stopped = false;
     async function check() {
-      const response = await fetch(`/api/listings/${listingId}/model`).catch(() => null);
+      const response = await fetch(`/api/models/${listingId}`).catch(() => null);
       const next: Model3d | null = response?.ok ? await response.json() : null;
       if (stopped) return;
       if (next && next.status !== "processing") {

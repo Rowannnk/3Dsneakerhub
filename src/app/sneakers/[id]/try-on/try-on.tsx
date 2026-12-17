@@ -4,14 +4,15 @@ import { useRef, useState } from "react";
 import { formatPrice } from "@/lib/catalog";
 import { Icon } from "@/components/icons";
 import { Shoe3d } from "@/components/shoe-3d";
+import { CartButton } from "../cart-button";
 import { CameraError, startTryOn } from "./foot-tracking";
 import { drawSkeleton } from "./skeleton";
 
-type Props = { listingId: string; title: string; sizeUs: number; price: number; photo: string; modelUrl: string; isSample: boolean; debug: boolean };
+type Props = { listingId: string; title: string; sizeUs: number; price: number; canBuy: boolean; photo: string; modelUrl: string; isSample: boolean; debug: boolean };
 
 const STEPS = ["Stand with your toes pointing away from you", "Hold the phone so your feet are near the middle of the screen", "Use good light, and lift long trousers above the ankle"];
 
-export function TryOn({ listingId, title, sizeUs, price, photo, modelUrl, isSample, debug }: Props) {
+export function TryOn({ listingId, title, sizeUs, price, canBuy, photo, modelUrl, isSample, debug }: Props) {
   const video = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const skeleton = useRef<HTMLCanvasElement>(null);
@@ -75,9 +76,12 @@ export function TryOn({ listingId, title, sizeUs, price, photo, modelUrl, isSamp
             <span className="muted">US {sizeUs}{isSample && ", sample 3D shoe"}</span>
           </div>
           <span className="try-on-price">{formatPrice(price)}</span>
-          <p className="try-on-hint" role="status" data-found={feet > 0 || undefined}>
-            {feet ? (isSample ? "Sample shoe, not this pair" : "Shows the look, not the fit") : "Point the camera at your feet"}
-          </p>
+          <div className="try-on-foot">
+            <p className="try-on-hint" role="status" data-found={feet > 0 || undefined}>
+              {feet ? (isSample ? "Sample shoe, not this pair" : "Shows the look, not the fit") : "Point the camera at your feet"}
+            </p>
+            {canBuy && <CartButton id={listingId} fullLoad />}
+          </div>
         </div>
       )}
       {debug && state === "running" && (

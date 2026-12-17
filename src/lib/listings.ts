@@ -40,6 +40,7 @@ const filtersSchema = z.object({
   size: z.coerce.number().positive().max(99).optional().catch(undefined),
   condition: z.enum(CONDITION_KEYS).optional().catch(undefined),
   max: z.coerce.number().int().positive().max(2_000_000_000).optional().catch(undefined),
+  page: z.coerce.number().int().positive().max(10_000).catch(1),
 });
 export type Filters = z.infer<typeof filtersSchema>;
 export const parseFilters = (input: unknown): Filters => filtersSchema.parse(input);
@@ -53,17 +54,20 @@ const card = sql`
   (select file from photos p where p.listing_id = l.id and p.view = 'right') as cover,
   exists (select 1 from models_3d m where m.listing_id = l.id and m.status = 'ready') as has_3d`;
 
+export const PAGE_SIZE = 60;
+
+/** One page of pairs. Each row carries the total number of matches. */
 export function searchListings(f: Filters) {
   const words = f.q.split(/\s+/).filter(Boolean).map((w) => `%${w.replace(/[\\%_]/g, "\\$&")}%`);
-  return sql<ListingCard[]>`
-    select ${card} from listings l
+  return sql<(ListingCard & { total: number })[]>`
+    select ${card}, count(*) over ()::int as total from listings l
     where ${onSale}
       ${words.length ? sql`and (l.brand || ' ' || l.model) ilike all (${words}::text[])` : sql``}
       ${f.brand ? sql`and l.brand = ${f.brand}` : sql``}
       ${f.size ? sql`and l.size_us = ${f.size}` : sql``}
       ${f.condition ? sql`and l.condition = ${f.condition}` : sql``}
       ${f.max ? sql`and l.price <= ${f.max}` : sql``}
-    order by l.created_at desc limit 60`;
+    order by l.created_at desc, l.id limit ${PAGE_SIZE} offset ${(f.page - 1) * PAGE_SIZE}`;
 }
 
 export type Featured = ListingCard & { model_url: string; is_sample: boolean };

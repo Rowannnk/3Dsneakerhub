@@ -41,6 +41,10 @@ export default async function Done({ searchParams }: { searchParams: Promise<{ i
       <h1>Thank you, it&apos;s yours</h1>
       <p className="muted">{orders.length === 1 ? "The seller can see your order and will ship it." : "Each pair is its own order, because they may come from different sellers."}</p>
       <OrderLines orders={orders} as="buyer" />
+      <div className="actions">
+        <Link href={orders.length === 1 ? `/orders/${orders[0].id}` : "/my?tab=buying"} className="button">{orders.length === 1 ? "See your order" : "See your orders"}</Link>
+        <Link href="/browse" className="button light">Keep browsing</Link>
+      </div>
     </>
   );
 }

@@ -96,7 +96,7 @@ export default async function SneakerPage({ params }: Props) {
             {model.status === "ready" && <a className="button light" href={`/sneakers/${id}/try-on`}><Icon name="scan" />Try on your feet</a>}
           </div>
           {!isOwner && (
-            <a className="contact" href={user ? `mailto:${listing.seller_email}?subject=${encodeURIComponent(`SneakerX: ${title}`)}` : "/sign-in"}>
+            <a className="contact" href={user ? `mailto:${listing.seller_email}?subject=${encodeURIComponent(`SneakerX: ${title}`)}` : `/sign-in?next=/sneakers/${id}`}>
               <Icon name="mail" />{user ? "Ask the seller a question" : "Sign in to ask the seller a question"}
             </a>
           )}

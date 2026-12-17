@@ -20,3 +20,4 @@
 .order-lines [data-todo] { color: var(--accent); font-weight: 600; }
 .order-photo { display: block; overflow: hidden; }
 .order-photo img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; }
+.order-lines + .actions { margin-top: 20px; }

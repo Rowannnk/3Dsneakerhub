@@ -17,6 +17,8 @@ export function Hero({ pair }: { pair: Featured | null }) {
       </div>
       {pair && (
         <>
+          {/* Starts the model with the page, not after the 3D library. */}
+          <link rel="preload" as="fetch" href={pair.model_url} crossOrigin="anonymous" />
           <div className="hero-pair">
             <Shoe3d src={pair.model_url} photo={`/files/${pair.cutout ?? pair.cover}`} alt={`3D preview of ${pair.brand} ${pair.model}`} />
           </div>
