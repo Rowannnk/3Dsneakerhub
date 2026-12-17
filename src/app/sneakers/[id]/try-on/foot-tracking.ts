@@ -7,10 +7,11 @@ declare const HandTrackerThreeHelper: any;
 const FILES = "/try-on";
 const SCRIPTS = ["WebARRocksHand.js", "three.min.js", "GLTFLoader.js", "HandTrackerThreeHelper.js", "OneEuroLMStabilizer.js"];
 
-// Where a right shoe sits on the tracked foot, measured from the library's own demo shoe.
+// Where a right shoe sits on the tracked foot, measured on photos of feet.
 // x points to the shoe's right, y to the toe, z up the leg.
-const SHOE = { length: 1.3, centerX: -0.025, centerY: 0.044, soleZ: -0.289 };
-const OCCLUDER = { scale: 0.95, y: -0.02 };
+const SHOE = { length: 1.17, centerX: -0.025, centerY: -0.005, soleZ: -0.289 };
+// The invisible foot and leg must shrink and move with SHOE, or they cut holes in the top of the shoe.
+const OCCLUDER = { scale: 0.855, x: -0.0025, y: -0.0587, z: -0.022 };
 
 /** One tracked foot. The library was made for hands first, hence the name. Landmarks run from -1 to 1 across the screen. */
 export type Foot = { isDetected: boolean; detected: number; isRightHand: boolean; landmarks: [number, number][] };
@@ -89,7 +90,7 @@ export async function startTryOn(options: { modelUrl: string; video: HTMLCanvasE
   };
   for (const canvas of [video, overlay]) [canvas.width, canvas.height] = size();
 
-  // Tracking settings come from the library's foot demo.
+  // Tracking settings come from the library's foot demo. The search sizes and overlaps were tuned on photos of feet.
   const three = await HandTrackerThreeHelper.init({
     poseLandmarksLabels: ["ankleBack", "ankleOut", "ankleIn", "ankleFront", "heelBackOut", "heelBackIn", "pinkyToeBaseTop", "middleToeBaseTop", "bigToeBaseTop"],
     enableFlipObject: true,
@@ -97,23 +98,23 @@ export async function startTryOn(options: { modelUrl: string; video: HTMLCanvasE
     threshold: 0.9,
     scanSettings: {
       multiDetectionSearchSlotsRate: 0.5,
-      multiDetectionMaxOverlap: 0.3,
+      multiDetectionMaxOverlap: 0.9,
       multiDetectionOverlapScaleXY: [0.5, 1],
       multiDetectionEqualizeSearchSlotScale: true,
       multiDetectionForceSearchOnOtherSide: true,
       multiDetectionForceChirality: 1,
       disableIsRightHandNNEval: true,
-      overlapFactors: [1, 1, 1],
+      overlapFactors: [2, 2, 1],
       translationScalingFactors: [0.3, 0.3, 1],
-      nScaleLevels: 2,
-      scale0Factor: 0.5,
+      nScaleLevels: 4,
+      scale0Factor: 1.15,
     },
     VTOCanvas: overlay,
     handTrackerCanvas: video,
     NNsPaths: [`${FILES}/NN_FOOT_31.json`],
     maxHandsDetected: 2,
     stabilizationSettings: { NNSwitchMask: { isRightHand: false, isFlipped: false } },
-    landmarksStabilizerSpec: { minCutOff: 0.001, beta: 5 },
+    landmarksStabilizerSpec: { minCutOff: 0.001, beta: 20 },
     callbackTrack: (feet: Foot[]) => onFeet(feet.filter((f) => f.isDetected)),
   }).catch((reason: unknown) => {
     throw reason === "WEBCAM_UNAVAILABLE"
@@ -131,7 +132,7 @@ export async function startTryOn(options: { modelUrl: string; video: HTMLCanvasE
   // An invisible leg, so the real one hides the parts of the shoe behind it.
   const occluder = leg.children[0];
   occluder.scale.multiplyScalar(OCCLUDER.scale);
-  occluder.position.y += OCCLUDER.y;
+  occluder.position.add(new THREE.Vector3(OCCLUDER.x, OCCLUDER.y, OCCLUDER.z));
   HandTrackerThreeHelper.add_threeOccluder(occluder);
 
   window.addEventListener("resize", () => HandTrackerThreeHelper.resize(...size()));
