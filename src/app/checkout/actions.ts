@@ -17,7 +17,6 @@ const REFUSALS = {
   gone: "Someone else is buying one of these pairs, or it's no longer for sale. Check your cart.",
   own_pair: "You can't buy your own pair.",
   price_changed: "A price changed while you were here. Check the new total, then try again.",
-  too_much: "One payment can't be over ฿999,999. Buy these pairs separately.",
   payment_down: "The payment page couldn't be opened. Nothing was charged. Try again in a moment.",
 };
 

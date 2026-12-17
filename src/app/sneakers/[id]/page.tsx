@@ -85,7 +85,7 @@ export default async function SneakerPage({ params }: Props) {
         </div>
         <Viewer listingId={id} title={title} sizeUs={Number(listing.size_us)} photos={listing.photos} model={model} />
         <div className="info">
-          <p className="price">{formatPrice(listing.price_thb)}</p>
+          <p className="price">{formatPrice(listing.price)}</p>
           <div className="actions">
             {listing.status !== "active" ? (
               <p className="notice">{NOT_FOR_SALE[listing.status]}</p>

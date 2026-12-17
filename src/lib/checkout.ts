@@ -1,17 +1,15 @@
 import "server-only";
 import type { User } from "./auth";
-import { SHIPPING_THB } from "./catalog";
+import { SHIPPING } from "./catalog";
 import { sql } from "./db";
 import { closePayment, openPayment, readPayment, type PaymentState } from "./stripe";
 
 // Stripe keeps a payment page open for at least 30 minutes.
 const HOLD_MS = 31 * 60_000;
-// Stripe's largest payment in baht.
-const MAX_TOTAL_THB = 999_999;
 
 export type Delivery = { name: string; phone: string; address: string };
-type Refusal = "gone" | "own_pair" | "price_changed" | "too_much" | "payment_down";
-type Wanted = { id: string; title: string; size_us: string; condition: string; price_thb: number; seller_id: string; status: string };
+type Refusal = "gone" | "own_pair" | "price_changed" | "payment_down";
+type Wanted = { id: string; title: string; size_us: string; condition: string; price: number; seller_id: string; status: string };
 
 /** Holds every pair or none, then opens a payment page. */
 export async function startCheckout(buyer: User, listingIds: string[], delivery: Delivery, totalSeen: number, origin: string): Promise<{ ok: true; url: string } | { ok: false; reason: Refusal }> {
@@ -24,7 +22,7 @@ export async function startCheckout(buyer: User, listingIds: string[], delivery:
   if (!held.ok) return held;
 
   try {
-    const lines = [...held.pairs.map((p) => ({ name: `${p.title}, US ${Number(p.size_us)}`, thb: p.price_thb })), { name: "Shipping", thb: held.pairs.length * SHIPPING_THB }];
+    const lines = [...held.pairs.map((p) => ({ name: `${p.title}, US ${Number(p.size_us)}`, price: p.price })), { name: "Shipping", price: held.pairs.length * SHIPPING }];
     const { sessionId, url } = await openPayment({ checkoutId: held.checkoutId, email: buyer.email, lines, expiresAt, origin });
     await sql`update checkouts set stripe_session = ${sessionId} where id = ${held.checkoutId}`;
     return { ok: true, url };
@@ -41,18 +39,17 @@ async function hold(buyerId: string, listingIds: string[], delivery: Delivery, t
     return await sql.begin(async (tx): Promise<Held> => {
       // Always locked in the same order, so two buyers with the same pairs can't block each other.
       const pairs = await tx<Wanted[]>`
-        select id, brand || ' ' || model as title, size_us, condition, price_thb, seller_id, status
+        select id, brand || ' ' || model as title, size_us, condition, price, seller_id, status
         from listings where id = any(${listingIds}::uuid[]) order by id for update`;
       if (pairs.length !== listingIds.length || pairs.some((p) => p.status !== "active")) return { ok: false, reason: "gone" };
       if (pairs.some((p) => p.seller_id === buyerId)) return { ok: false, reason: "own_pair" };
-      const total = pairs.reduce((sum, p) => sum + p.price_thb + SHIPPING_THB, 0);
+      const total = pairs.reduce((sum, p) => sum + p.price + SHIPPING, 0);
       if (total !== totalSeen) return { ok: false, reason: "price_changed" };
-      if (total > MAX_TOTAL_THB) return { ok: false, reason: "too_much" };
 
       const [checkout] = await tx<{ id: string }[]>`insert into checkouts ${tx({ ...delivery, buyer_id: buyerId, expires_at: expiresAt })} returning id`;
       await tx`insert into orders ${tx(pairs.map((p) => ({
         checkout_id: checkout.id, listing_id: p.id, buyer_id: buyerId, seller_id: p.seller_id,
-        title: p.title, size_us: p.size_us, condition: p.condition, price_thb: p.price_thb, shipping_thb: SHIPPING_THB,
+        title: p.title, size_us: p.size_us, condition: p.condition, price: p.price, shipping: SHIPPING,
       })))}`;
       return { ok: true, checkoutId: checkout.id, pairs };
     });

@@ -27,7 +27,7 @@ export function OrderLines({ orders, as }: { orders: OrderLine[]; as: "buyer" | 
               {o.problem === "open" ? (as === "seller" ? "Problem reported, waiting for your answer" : "Problem reported") : statusText(o.status, as)}
             </span>
           </div>
-          <div className="line-end"><strong>{formatPrice(o.price_thb + (as === "buyer" ? o.shipping_thb : 0))}</strong></div>
+          <div className="line-end"><strong>{formatPrice(o.price + (as === "buyer" ? o.shipping : 0))}</strong></div>
         </li>
       ))}
     </ul>

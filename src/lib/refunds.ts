@@ -10,7 +10,7 @@ type Row = { refund_id: string | null; refund_status: "pending" | "done" | "fail
  */
 export async function sendRefund(sql: Sql, orderId: string) {
   const [row] = await sql<Row[]>`
-    select o.refund_id, o.refund_status, o.price_thb + o.shipping_thb as amount, c.payment_intent
+    select o.refund_id, o.refund_status, o.price + o.shipping as amount, c.payment_intent
     from orders o join checkouts c on c.id = o.checkout_id where o.id = ${orderId}`;
   if (!row.refund_status || row.refund_status === "done") return;
   if (row.refund_status === "pending" && row.refund_id) return checkRefund(sql, row.refund_id);

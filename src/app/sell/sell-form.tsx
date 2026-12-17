@@ -30,7 +30,7 @@ export function SellForm() {
   const [checkError, setCheckError] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const [fields, setFields] = useState({ brand: "", model: "", size_us: "", price_thb: "" });
+  const [fields, setFields] = useState({ brand: "", model: "", size_us: "", price: "" });
   const field = (name: keyof typeof fields) => ({ name, value: fields[name], onChange: (e: React.ChangeEvent<HTMLInputElement>) => setFields((all) => ({ ...all, [name]: e.target.value })) });
 
   async function addPhoto(view: View, file?: File) {
@@ -51,7 +51,7 @@ export function SellForm() {
   const added = VIEWS.filter((v) => photos[v]).length;
   // Listings use the right photo as their cover.
   const cover = photos.right ?? VIEWS.map((v) => photos[v]).find(Boolean);
-  const price = Number(fields.price_thb);
+  const price = Number(fields.price);
 
   function addPhotosTo(body: FormData) {
     for (const view of VIEWS) body.set(`photo_${view}`, photos[view]!.blob, `${view}.jpg`);
@@ -135,7 +135,7 @@ export function SellForm() {
             <datalist id="brand-names">{BRANDS.map((b) => <option key={b.name} value={b.name} />)}</datalist>
             <label>Model<input {...field("model")} required maxLength={80} /></label>
             <label>US size<input {...field("size_us")} type="number" step={0.5} min={1} max={20} required /></label>
-            <label>Price (฿)<input {...field("price_thb")} type="number" min={10} max={900000} step={1} required /></label>
+            <label>Price (€)<input {...field("price")} type="number" min={1} max={50000} step={1} required /></label>
           </div>
         </section>
         <section className="sell-card">

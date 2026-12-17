@@ -19,7 +19,7 @@ const REFUNDS = {
   failed: (amount: string) => `${amount} couldn't be sent back to the buyer's card.`,
 };
 
-const day = (date: Date) => date.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Bangkok" });
+const day = (date: Date) => date.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/Madrid" });
 
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -48,7 +48,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           {order.refund_status && (
             <section className="summary">
               <h2>Refund</h2>
-              <p>{REFUNDS[order.refund_status](formatPrice(order.price_thb + order.shipping_thb))}</p>
+              <p>{REFUNDS[order.refund_status](formatPrice(order.price + order.shipping))}</p>
               {can.includes("retry_refund") && <ActionForm orderId={id} action="retry_refund" label="Try the refund again" />}
             </section>
           )}
@@ -81,7 +81,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             <section className="summary">
               <h2>Ship this pair</h2>
               <ActionForm orderId={id} action="ship" label="Mark as shipped">
-                <label>Courier<input name="courier" required maxLength={40} placeholder="Thailand Post" /></label>
+                <label>Courier<input name="courier" required maxLength={40} placeholder="Correos" /></label>
                 <label>Tracking number<input name="tracking" required maxLength={60} /></label>
               </ActionForm>
             </section>
@@ -108,9 +108,9 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           </Link>
           <p className="muted">US {Number(order.size_us)}, {CONDITIONS[order.condition].toLowerCase()}<br />{as === "seller" ? `Bought by ${order.buyer_name}` : `Sold by ${order.seller_name}`}</p>
           <dl className="total">
-            <dt>Pair</dt><dd>{formatPrice(order.price_thb)}</dd>
-            <dt>Shipping</dt><dd>{formatPrice(order.shipping_thb)}</dd>
-            <dt>Total</dt><dd>{formatPrice(order.price_thb + order.shipping_thb)}</dd>
+            <dt>Pair</dt><dd>{formatPrice(order.price)}</dd>
+            <dt>Shipping</dt><dd>{formatPrice(order.shipping)}</dd>
+            <dt>Total</dt><dd>{formatPrice(order.price + order.shipping)}</dd>
           </dl>
           {can.includes("cancel") && (
             <ActionForm orderId={id} action="cancel" label="Cancel and refund" light

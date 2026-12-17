@@ -14,7 +14,7 @@ export type ListingCard = {
   brand: string;
   model: string;
   size_us: string;
-  price_thb: number;
+  price: number;
   condition: Condition;
   status: PairStatus;
   cover: string;
@@ -48,7 +48,7 @@ const status = sql`coalesce((select reason from taken_pairs t where t.listing_id
 const onSale = sql`l.status = 'active' and not exists (select 1 from taken_pairs t where t.listing_id = l.id)`;
 
 const card = sql`
-  l.id, l.brand, l.model, l.size_us, l.price_thb, l.condition, ${status}, l.cutout,
+  l.id, l.brand, l.model, l.size_us, l.price, l.condition, ${status}, l.cutout,
   exists (select 1 from orders o where o.listing_id = l.id) as has_orders,
   (select file from photos p where p.listing_id = l.id and p.view = 'right') as cover,
   exists (select 1 from models_3d m where m.listing_id = l.id and m.status = 'ready') as has_3d`;
@@ -62,7 +62,7 @@ export function searchListings(f: Filters) {
       ${f.brand ? sql`and l.brand = ${f.brand}` : sql``}
       ${f.size ? sql`and l.size_us = ${f.size}` : sql``}
       ${f.condition ? sql`and l.condition = ${f.condition}` : sql``}
-      ${f.max ? sql`and l.price_thb <= ${f.max}` : sql``}
+      ${f.max ? sql`and l.price <= ${f.max}` : sql``}
     order by l.created_at desc limit 60`;
 }
 
@@ -108,7 +108,7 @@ export type CartPair = {
   id: string;
   title: string;
   state: "available" | "own" | "gone";
-  price_thb: number;
+  price: number;
   size_us: string;
   condition: Condition | null;
   cover: string | null;
@@ -123,17 +123,17 @@ export async function cartPairs(ids: string[], buyerId?: string): Promise<CartPa
     from listings l where l.id = any(${known}::uuid[])`;
   return ids.map((id) => {
     const row = rows.find((r) => r.id === id);
-    if (!row) return { id, title: "A pair that was removed", state: "gone", price_thb: 0, size_us: "", condition: null, cover: null };
+    if (!row) return { id, title: "A pair that was removed", state: "gone", price: 0, size_us: "", condition: null, cover: null };
     // A pair this buyer is already paying for is still theirs to pay for.
     const state = row.seller_id === buyerId ? "own" : row.status === "active" || row.mine ? "available" : "gone";
-    return { id, title: `${row.brand} ${row.model}`, state, price_thb: row.price_thb, size_us: row.size_us, condition: row.condition, cover: row.cutout ?? row.cover };
+    return { id, title: `${row.brand} ${row.model}`, state, price: row.price, size_us: row.size_us, condition: row.condition, cover: row.cutout ?? row.cover };
   });
 }
 
 export async function getListing(id: string): Promise<ListingDetail | null> {
   if (!z.uuid().safeParse(id).success) return null;
   const [row] = await sql<Omit<ListingDetail, "photos" | "defects">[]>`
-    select l.id, l.brand, l.model, l.size_us, l.price_thb, l.condition, ${status}, l.description, l.ai_condition,
+    select l.id, l.brand, l.model, l.size_us, l.price, l.condition, ${status}, l.description, l.ai_condition,
            l.seller_id, u.name as seller_name, u.email as seller_email
     from listings l join users u on u.id = l.seller_id where l.id = ${id}`;
   if (!row) return null;

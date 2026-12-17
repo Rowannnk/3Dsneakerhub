@@ -23,7 +23,7 @@ export async function ListingGrid({ listings, footer }: { listings: ListingCard[
             </span>
             <span className="card-title">{l.brand} {l.model}</span>
             <span className="muted">US {Number(l.size_us)}, {CONDITIONS[l.condition].toLowerCase()}</span>
-            <span className="card-price">{formatPrice(l.price_thb)}</span>
+            <span className="card-price">{formatPrice(l.price)}</span>
           </Link>
           {footer ? footer(l) : <Heart id={l.id} title={`${l.brand} ${l.model}`} saved={saved.has(l.id)} />}
         </li>

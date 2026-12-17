@@ -22,7 +22,7 @@ export default async function EditListing({ params }: { params: Promise<{ id: st
       <h1>{listing.brand} {listing.model}</h1>
       {locked
         ? <p className="notice edit-form">{listing.status === "sold" ? "This pair is sold, so it can't be changed." : "Someone is paying for this pair right now, so it can't be changed."}</p>
-        : <EditForm id={id} sizeUs={Number(listing.size_us)} priceThb={listing.price_thb} description={listing.description} defects={listing.defects.filter((d) => d.source === "seller")} />}
+        : <EditForm id={id} sizeUs={Number(listing.size_us)} price={listing.price} description={listing.description} defects={listing.defects.filter((d) => d.source === "seller")} />}
     </>
   );
 }

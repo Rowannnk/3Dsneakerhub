@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CONDITIONS, formatPrice, SHIPPING_THB } from "@/lib/catalog";
+import { CONDITIONS, formatPrice, SHIPPING } from "@/lib/catalog";
 import type { CartPair } from "@/lib/listings";
 
 const STATES: Record<Exclude<CartPair["state"], "available">, string> = {
@@ -20,7 +20,7 @@ export function CartLines({ pairs, onRemove }: { pairs: CartPair[]; onRemove?: (
             {p.state !== "available" && <span className="error">{STATES[p.state]}</span>}
           </div>
           <div className="line-end">
-            {p.state === "available" && <strong>{formatPrice(p.price_thb)}</strong>}
+            {p.state === "available" && <strong>{formatPrice(p.price)}</strong>}
             {onRemove && <button className="link" onClick={() => onRemove(p.id)} aria-label={`Remove ${p.title}`}>Remove</button>}
           </div>
         </li>
@@ -29,13 +29,13 @@ export function CartLines({ pairs, onRemove }: { pairs: CartPair[]; onRemove?: (
   );
 }
 
-export function OrderTotal({ pairs }: { pairs: { price_thb: number }[] }) {
-  const subtotal = pairs.reduce((sum, p) => sum + p.price_thb, 0);
-  const shipping = pairs.length * SHIPPING_THB;
+export function OrderTotal({ pairs }: { pairs: { price: number }[] }) {
+  const subtotal = pairs.reduce((sum, p) => sum + p.price, 0);
+  const shipping = pairs.length * SHIPPING;
   return (
     <dl className="total">
       <dt>{pairs.length} {pairs.length === 1 ? "pair" : "pairs"}</dt><dd>{formatPrice(subtotal)}</dd>
-      <dt>Shipping, {formatPrice(SHIPPING_THB)} a pair</dt><dd>{formatPrice(shipping)}</dd>
+      <dt>Shipping, {formatPrice(SHIPPING)} a pair</dt><dd>{formatPrice(shipping)}</dd>
       <dt>Total</dt><dd>{formatPrice(subtotal + shipping)}</dd>
     </dl>
   );

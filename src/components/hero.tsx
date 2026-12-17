@@ -25,7 +25,7 @@ export function Hero({ pair }: { pair: Featured | null }) {
               <strong>{pair.brand} {pair.model}</strong>
               <span className="muted">US {Number(pair.size_us)}, {CONDITIONS[pair.condition].toLowerCase()}{pair.is_sample ? ", sample 3D shoe" : ", AI-made 3D"}</span>
             </span>
-            <span className="price">{formatPrice(pair.price_thb)}</span>
+            <span className="price">{formatPrice(pair.price)}</span>
             <Icon name="next" />
           </Link>
         </>

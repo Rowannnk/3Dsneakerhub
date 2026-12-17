@@ -14,9 +14,9 @@ if (!PASSWORD) throw new Error("Set DEMO_PASSWORD before seeding a database that
 const sql = postgres(databaseUrl);
 
 const listings = [
-  { look: "beach", model: "Runner Beach", size_us: 9.5, price_thb: 2400, condition: "very_good", wear: [["front", "Light creasing across the toe"]], model3d: true },
-  { look: "midnight", model: "Runner Midnight", size_us: 8, price_thb: 3100, condition: "like_new", wear: [], model3d: false },
-  { look: "street", model: "Runner Street", size_us: 11, price_thb: 1500, condition: "worn", wear: [["right", "Scuffs along the midsole"], ["back", "Heel edge worn down"]], model3d: false },
+  { look: "beach", model: "Runner Beach", size_us: 9.5, price: 65, condition: "very_good", wear: [["front", "Light creasing across the toe"]], model3d: true },
+  { look: "midnight", model: "Runner Midnight", size_us: 8, price: 85, condition: "like_new", wear: [], model3d: false },
+  { look: "street", model: "Runner Street", size_us: 11, price: 40, condition: "worn", wear: [["right", "Scuffs along the midsole"], ["back", "Heel edge worn down"]], model3d: false },
 ];
 
 const old = await sql`

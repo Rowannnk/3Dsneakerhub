@@ -34,7 +34,7 @@ http.createServer(async (request, response) => {
     if (!session || state(session).status !== "open") return response.writeHead(410).end("This payment page has closed.");
     if (request.method === "GET") {
       const declined = request.url.includes("declined") ? "<p role=alert>Your card was declined.</p>" : "";
-      return response.writeHead(200, { "Content-Type": "text/html" }).end(`<title>Fake Stripe</title><h1>Fake payment page</h1><p>Total: ฿${session.amount_total / 100}</p>${declined}
+      return response.writeHead(200, { "Content-Type": "text/html" }).end(`<title>Fake Stripe</title><h1>Fake payment page</h1><p>Total: €${session.amount_total / 100}</p>${declined}
         <form method=post><button name=card value=good>Pay</button> <button name=card value=bad>Pay with a declined card</button></form><a href="${session.cancel_url}">Back</a>`);
     }
     if (body.get("card") === "bad") return go(`/pay/${second}?declined`);

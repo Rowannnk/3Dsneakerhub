@@ -41,7 +41,7 @@ export default async function Browse({ searchParams }: { searchParams: Promise<R
             {options.sizes.map((s) => <option key={s}>{s}</option>)}
           </select>
         </label>
-        <label>Max price (฿)<input type="number" name="max" min={1} defaultValue={filters.max} placeholder="Any" /></label>
+        <label>Max price (€)<input type="number" name="max" min={1} defaultValue={filters.max} placeholder="Any" /></label>
         {filters.condition && <input type="hidden" name="condition" value={filters.condition} />}
       </form>
       <nav className="pills" aria-label="Condition">

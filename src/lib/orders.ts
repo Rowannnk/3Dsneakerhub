@@ -12,8 +12,8 @@ export type OrderLine = {
   listing_id: string;
   title: string;
   size_us: string;
-  price_thb: number;
-  shipping_thb: number;
+  price: number;
+  shipping: number;
   status: OrderStatus;
   cover: string;
   problem: "open" | "accepted" | "rejected" | null;
@@ -44,7 +44,7 @@ export type Order = OrderLine & {
 // A pair counts as received 14 days after it ships, even if the buyer forgets to say so.
 const arrived = sql`(o.status = 'shipped' and o.shipped_at < now() - interval '14 days')`;
 const line = sql`
-  o.id, o.listing_id, o.title, o.size_us, o.price_thb, o.shipping_thb,
+  o.id, o.listing_id, o.title, o.size_us, o.price, o.shipping,
   case when ${arrived} then 'received' else o.status end as status,
   coalesce(l.cutout, (select file from photos p where p.listing_id = l.id and p.view = 'right')) as cover,
   (select status from problems where order_id = o.id) as problem`;

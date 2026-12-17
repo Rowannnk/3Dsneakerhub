@@ -16,18 +16,20 @@ function client() {
   return stripe;
 }
 
-// Stripe counts baht in hundredths.
-const toStripe = (thb: number) => thb * 100;
+// Stripe counts money in hundredths.
+const toStripe = (amount: number) => amount * 100;
 
-type Payment = { checkoutId: string; email: string; lines: { name: string; thb: number }[]; expiresAt: Date; origin: string };
+type Payment = { checkoutId: string; email: string; lines: { name: string; price: number }[]; expiresAt: Date; origin: string };
 
 export async function openPayment({ checkoutId, email, lines, expiresAt, origin }: Payment) {
   const session = await client().checkout.sessions.create({
     mode: "payment",
     allowed_payment_method_types: ["card"],
     wallet_options: { link: { display: "never" } },
+    // Otherwise Stripe shows visitors abroad their own currency first.
+    adaptive_pricing: { enabled: false },
     customer_email: email,
-    line_items: lines.map(({ name, thb }) => ({ quantity: 1, price_data: { currency: "thb", unit_amount: toStripe(thb), product_data: { name } } })),
+    line_items: lines.map(({ name, price }) => ({ quantity: 1, price_data: { currency: "eur", unit_amount: toStripe(price), product_data: { name } } })),
     expires_at: Math.floor(expiresAt.getTime() / 1000),
     success_url: `${origin}/checkout/done?id=${checkoutId}`,
     cancel_url: `${origin}/checkout/back?id=${checkoutId}`,
@@ -57,8 +59,8 @@ export type RefundStatus = "pending" | "done" | "failed";
 const refundStatus = (status: string | null): RefundStatus =>
   status === "succeeded" ? "done" : status === "failed" || status === "canceled" ? "failed" : "pending";
 
-export async function createRefund(paymentIntent: string, thb: number, idempotencyKey: string) {
-  const refund = await client().refunds.create({ payment_intent: paymentIntent, amount: toStripe(thb) }, { idempotencyKey });
+export async function createRefund(paymentIntent: string, amount: number, idempotencyKey: string) {
+  const refund = await client().refunds.create({ payment_intent: paymentIntent, amount: toStripe(amount) }, { idempotencyKey });
   return { id: refund.id, status: refundStatus(refund.status) };
 }
 

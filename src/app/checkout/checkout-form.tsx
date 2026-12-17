@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useActionState, useEffect } from "react";
 import { useCart } from "@/lib/cart";
-import { SHIPPING_THB } from "@/lib/catalog";
+import { SHIPPING } from "@/lib/catalog";
 import { CartLines, OrderTotal } from "../cart/cart-lines";
 import { useCartPairs } from "../cart/use-cart-pairs";
 import { pay } from "./actions";
@@ -20,7 +20,7 @@ export function CheckoutForm() {
   if (failed) return <div className="empty"><p role="alert">Your cart couldn&apos;t be loaded.</p><button className="button" onClick={retry}>Try again</button></div>;
   if (!pairs) return <p className="muted" role="status">Loading your cart…</p>;
 
-  const total = pairs.reduce((sum, p) => sum + p.price_thb + SHIPPING_THB, 0);
+  const total = pairs.reduce((sum, p) => sum + p.price + SHIPPING, 0);
   const blocked = pairs.some((p) => p.state !== "available");
   return (
     <form action={action} className="cart">

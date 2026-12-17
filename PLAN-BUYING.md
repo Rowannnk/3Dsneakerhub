@@ -48,7 +48,7 @@ If the seller disagrees, the person running SneakerX decides, with `pnpm order:r
 ## Checkout, step by step
 
 1. The cart is in the browser and holds only pair ids. The cart page asks the server for today's prices and which pairs are gone.
-2. The buyer signs in and enters name, phone and address. Shipping is a flat ฿100 per pair.
+2. The buyer signs in and enters name, phone and address. Shipping is a flat €5 per pair.
 3. The server checks the prices again. If the total isn't what the buyer saw, it stops and shows the new one.
 4. The server holds every pair at once, or none. It then opens a Stripe payment page that closes after 31 minutes. Stripe's minimum is 30.
 5. The buyer pays on Stripe's page. Card details never reach our server.
@@ -64,7 +64,7 @@ If the seller disagrees, the person running SneakerX decides, with `pnpm order:r
 checkouts (id, buyer_id, stripe_session unique, payment_intent,
            name, phone, address, expires_at, created_at)
 orders    (id, checkout_id, listing_id, buyer_id, seller_id,
-           title, size_us, condition, price_thb, shipping_thb,  -- copied, so later edits can't change a sale
+           title, size_us, condition, price, shipping,  -- copied, so later edits can't change a sale
            status, courier, tracking,
            refund_id, refund_status,                            -- null | pending | done | failed
            paid_at, shipped_at, received_at, ended_at)
@@ -100,7 +100,7 @@ password_resets (token_hash primary key, user_id, created_at)
 | Off-sale and delete buttons | Refused while the pair has a live order | Someone may be paying right now |
 | Sign-in only returns to `/sell` or `/my` | Also returns to the cart, or the pair you were saving | Buyers sign in halfway through |
 | "Contact seller" is the main button | "Add to cart" is. Contact becomes a small link | Buying is now the point of the page |
-| Lowest price ฿1 | ฿10 | Stripe's minimum |
+| Prices in baht | Prices in whole euros, €1 to €50,000 | The shop is based in Barcelona |
 | Lists show every active pair | Pairs with a live order are hidden. Old links say "On hold" or "Sold" | |
 
 ## Pages
@@ -169,4 +169,4 @@ The publishable key isn't needed, because payment happens on Stripe's own page.
 - Messages can arrive twice or out of order. In test mode, failed ones are retried three times over a few hours.
 - The "thank you" page alone isn't enough to confirm a payment. Stripe requires handling the message too.
 - One payment can be refunded in several parts. A refund can still fail later.
-- The smallest payment is ฿10.
+- The smallest payment in euros is €0.50.
