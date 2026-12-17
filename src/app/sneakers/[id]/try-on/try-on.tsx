@@ -1,11 +1,11 @@
 "use client";
 import "./try-on.css";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatPrice } from "@/lib/catalog";
 import { Icon } from "@/components/icons";
 import { Shoe3d } from "@/components/shoe-3d";
 import { CartButton } from "../cart-button";
-import { CameraError, startTryOn } from "./foot-tracking";
+import { CameraError, downloadTracker, startTryOn } from "./foot-tracking";
 import { drawSkeleton } from "./skeleton";
 
 type Props = { listingId: string; title: string; sizeUs: number; price: number; canBuy: boolean; photo: string; modelUrl: string; isSample: boolean; debug: boolean };
@@ -18,15 +18,22 @@ export function TryOn({ listingId, title, sizeUs, price, canBuy, photo, modelUrl
   const skeleton = useRef<HTMLCanvasElement>(null);
   const [showSkeleton, setShowSkeleton] = useState(debug);
   const [state, setState] = useState<"intro" | "loading" | "running">("intro");
+  const [progress, setProgress] = useState(0);
   const [feet, setFeet] = useState(0);
   const [error, setError] = useState("");
+
+  // Starts while people read the instructions, unless they asked their phone to save data.
+  useEffect(() => {
+    const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+    if (!connection?.saveData) downloadTracker(setProgress).catch(console.error);
+  }, []);
 
   async function start() {
     // Leaving "intro" unmounts the preview shoe, so two 3D renderers never run at once.
     setState("loading");
     setError("");
     try {
-      await startTryOn({ modelUrl, video: video.current!, overlay: overlay.current!, onFeet: (found) => {
+      await startTryOn({ modelUrl, video: video.current!, overlay: overlay.current!, onProgress: setProgress, onFeet: (found) => {
         setFeet(found.length);
         if (skeleton.current) drawSkeleton(skeleton.current, found);
       } });
@@ -64,9 +71,9 @@ export function TryOn({ listingId, title, sizeUs, price, canBuy, photo, modelUrl
       {state === "loading" && (
         <div className="try-on-screen try-on-wait" role="status">
           <h1>Getting your camera ready</h1>
-          <p className="muted">If your phone asks, allow camera access. Loading the shoe can take a moment.</p>
-          <span className="try-on-track" aria-hidden />
-          <button className="button" disabled>Loading…</button>
+          <p className="muted">If your phone asks, allow camera access.</p>
+          <span className="try-on-track" data-waiting={progress === 1 || undefined} aria-hidden><span style={{ width: `${progress * 100}%` }} /></span>
+          <button className="button" disabled>{progress < 1 ? `Downloading ${Math.round(progress * 100)}%` : "Starting…"}</button>
         </div>
       )}
       {state === "running" && (

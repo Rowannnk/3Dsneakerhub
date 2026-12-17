@@ -21,7 +21,9 @@
 .try-on-wait { grid-template-rows: none; align-content: center; justify-items: start; gap: 14px; max-width: 440px; margin: 0 auto; }
 .try-on-wait .button { width: 100%; min-height: 48px; margin-top: 8px; }
 .try-on-track { position: relative; width: 100%; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
-.try-on-track::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 30%; border-radius: 3px; background: var(--accent); animation: try-on-slide 1.4s var(--ease) infinite; }
+.try-on-track span { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--accent); }
+/* Once everything has arrived, the bar slides while the camera starts. */
+.try-on-track[data-waiting] span { max-width: 30%; animation: try-on-slide 1.4s var(--ease) infinite; }
 @keyframes try-on-slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
 
 .try-on-bar { position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; width: min(calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)), 480px); padding: 12px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--raised); box-shadow: 0 8px 24px rgb(0 0 0 / .12); animation: try-on-rise .4s var(--ease); }
@@ -58,7 +60,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .try-on-bar { animation: none; }
-  .try-on-track::after { animation: none; width: 100%; }
+  .try-on-track[data-waiting] span { max-width: none; animation: none; }
 }
 .try-on-sample { font-weight: 600; }
 /* Four white corners around the shoe, like a camera's frame. */
