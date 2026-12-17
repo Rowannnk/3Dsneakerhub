@@ -27,7 +27,7 @@ export async function ListingGrid({ listings, footer, atTop }: Props) {
           <Link href={`/sneakers/${l.id}`}>
             <span className="card-photo" data-cut={l.cutout ? "" : undefined}>
               <ViewTransition name={`shoe-${l.id}`} share="shoe" default="none">
-                <Image src={`/files/${l.cutout ?? l.cover}`} alt="" width={640} height={480} loading={atTop && i < FIRST_IN_VIEW ? "eager" : "lazy"} />
+                <Image src={`/files/${l.cutout ?? l.cover}`} alt="" width={640} height={480} sizes="(max-width: 760px) 50vw, 300px" loading={atTop && i < FIRST_IN_VIEW ? "eager" : "lazy"} />
               </ViewTransition>
               {TAGS[l.status] ? <span className="tag">{TAGS[l.status]}</span> : l.has_3d && <span className="tag">3D</span>}
             </span>

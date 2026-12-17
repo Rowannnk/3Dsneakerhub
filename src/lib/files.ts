@@ -1,6 +1,8 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import sharp from "sharp";
 import { VIEWS, type View } from "./catalog";
+import { parseSized } from "./photo-sizes";
 import { shrinkModel } from "./shrink";
 import { getFile, putFile } from "./storage";
 
@@ -53,4 +55,17 @@ export async function readStored(name: string) {
   const extension = NAME.exec(name)?.[1] as keyof typeof TYPES | undefined;
   const file = extension && (await getFile(name));
   return file ? { file, type: TYPES[extension] } : null;
+}
+
+/** A smaller copy of a photo, made and stored on first use. Null when the name isn't a copy of a stored photo. */
+export async function readSized(name: string) {
+  const copy = parseSized(name);
+  if (!copy || !NAME.test(copy.file) || copy.file.endsWith(".glb")) return null;
+  const stored = await getFile(name);
+  if (stored) return { file: stored, type: TYPES.webp };
+  const photo = await getFile(copy.file);
+  if (!photo) return null;
+  const bytes = await sharp(Buffer.from(await photo.arrayBuffer())).rotate().resize({ width: copy.width, withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
+  await putFile(name, bytes, TYPES.webp);
+  return { file: new Response(new Uint8Array(bytes)), type: TYPES.webp };
 }

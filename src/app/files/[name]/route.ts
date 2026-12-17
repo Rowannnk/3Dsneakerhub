@@ -1,7 +1,8 @@
-import { readStored } from "@/lib/files";
+import { readSized, readStored } from "@/lib/files";
 
 export async function GET(_: Request, { params }: { params: Promise<{ name: string }> }) {
-  const stored = await readStored((await params).name);
+  const { name } = await params;
+  const stored = (await readStored(name)) ?? (await readSized(name));
   if (!stored) return new Response("Not found", { status: 404 });
   return new Response(stored.file.body, {
     headers: {

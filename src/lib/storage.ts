@@ -2,6 +2,7 @@
 import { createHash } from "node:crypto";
 import { AwsClient } from "aws4fetch";
 import { storage } from "./config.ts";
+import { PHOTO_WIDTHS, sizedPhoto } from "./photo-sizes.ts";
 
 const BUCKET = `${storage.endpoint.replace(/\/$/, "")}/sneakerx`;
 const client = new AwsClient({ ...storage, service: "s3" });
@@ -33,7 +34,10 @@ export async function getFile(name: string) {
   return null;
 }
 
-export const deleteFiles = (names: string[]) => Promise.all(names.map((name) => send("DELETE", `${BUCKET}/${name}`)));
+/** A photo's smaller copies go with it. Deleting a file that isn't there is fine. */
+export const deleteFiles = (names: string[]) =>
+  Promise.all(names.flatMap((name) => [name, ...(name.endsWith(".glb") ? [] : PHOTO_WIDTHS.map((width) => sizedPhoto(name, width)))])
+    .map((name) => send("DELETE", `${BUCKET}/${name}`)));
 
 /** Safe to repeat. The bucket is private: only the app can read it. */
 export async function createBucket() {

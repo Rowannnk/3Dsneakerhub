@@ -45,9 +45,12 @@ export async function POST(request: Request) {
     ...defects.map((d) => ({ ...d, source: "seller" })),
   ];
 
-  const saved: { view: string; file: string }[] = [];
+  // Waits for all four, so a failure can delete every photo that was saved.
+  const uploads = await Promise.allSettled(VIEWS.map(async (view) => ({ view, file: await savePhoto(read.photos[view]) })));
+  const saved = uploads.flatMap((u) => (u.status === "fulfilled" ? [u.value] : []));
   try {
-    for (const view of VIEWS) saved.push({ view, file: await savePhoto(read.photos[view]) });
+    const failed = uploads.find((u) => u.status === "rejected");
+    if (failed) throw failed.reason;
     const id = await sql.begin(async (tx) => {
       const [row] = await tx<{ id: string }[]>`
         insert into listings ${tx({ ...listing, seller_id: user.id, ai_condition: checked?.grade ?? null })} returning id`;

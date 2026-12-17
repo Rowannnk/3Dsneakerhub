@@ -2,6 +2,7 @@ import "../cart/cart.css";
 import Link from "next/link";
 import { formatPrice } from "@/lib/catalog";
 import type { OrderLine, OrderStatus } from "@/lib/orders";
+import { sizedPhoto } from "@/lib/photo-sizes";
 
 const BUYER: Record<OrderStatus, string> = {
   paid: "Paid, waiting for the seller to ship",
@@ -19,7 +20,7 @@ export function OrderLines({ orders, as }: { orders: OrderLine[]; as: "buyer" | 
       {orders.map((o) => (
         <li key={o.id}>
           {/* eslint-disable-next-line @next/next/no-img-element -- small, and already sized by the app */}
-          <img src={`/files/${o.cover}`} alt="" />
+          <img src={`/files/${sizedPhoto(o.cover, 320)}`} alt="" />
           <div>
             <Link href={`/orders/${o.id}`}><strong>{o.title}</strong></Link>
             <span className="muted">US {Number(o.size_us)}</span>

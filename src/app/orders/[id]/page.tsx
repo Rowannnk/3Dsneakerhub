@@ -7,6 +7,7 @@ import { Icon } from "@/components/icons";
 import { currentUser } from "@/lib/auth";
 import { CONDITIONS, formatPrice } from "@/lib/catalog";
 import { allowedActions, getOrder } from "@/lib/orders";
+import { sizedPhoto } from "@/lib/photo-sizes";
 import { statusText } from "../order-lines";
 import { ActionForm } from "./order-actions";
 import { ReportForm } from "./report-form";
@@ -104,7 +105,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         <aside className="summary">
           <Link href={`/sneakers/${order.listing_id}`} className="order-photo paper">
             {/* eslint-disable-next-line @next/next/no-img-element -- already sized by the app */}
-            <img src={`/files/${order.cover}`} alt={order.title} />
+            <img src={`/files/${sizedPhoto(order.cover, 640)}`} alt={order.title} />
           </Link>
           <p className="muted">US {Number(order.size_us)}, {CONDITIONS[order.condition].toLowerCase()}<br />{as === "seller" ? `Bought by ${order.buyer_name}` : `Sold by ${order.seller_name}`}</p>
           <dl className="total">

@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
 type ModelViewer = HTMLElement & { loaded?: boolean; canActivateAR: boolean; activateAR(): Promise<void> };
@@ -76,8 +77,7 @@ export function Shoe3d({ src, alt, photo, length = 1, room = false }: Props) {
     <>
       {photo && state !== "ready" && (
         <div className="shoe-photo">
-          {/* eslint-disable-next-line @next/next/no-img-element -- swapped for the 3D model within seconds */}
-          <img src={photo} alt={state === "failed" ? alt.replace("3D preview", "Photo") : ""} />
+          <Image src={photo} alt={state === "failed" ? alt.replace("3D preview", "Photo") : ""} width={1200} height={900} sizes="(max-width: 760px) 100vw, 60vw" loading="eager" />
           <span role="status">{state === "failed" ? "3D can't be shown here, so this is a photo" : "Loading 3D…"}</span>
         </div>
       )}

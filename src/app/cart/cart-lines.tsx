@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CONDITIONS, formatPrice, SHIPPING } from "@/lib/catalog";
 import type { CartPair } from "@/lib/listings";
+import { sizedPhoto } from "@/lib/photo-sizes";
 
 const STATES: Record<Exclude<CartPair["state"], "available">, string> = {
   own: "This is your own pair",
@@ -13,7 +14,7 @@ export function CartLines({ pairs, onRemove }: { pairs: CartPair[]; onRemove?: (
       {pairs.map((p) => (
         <li key={p.id}>
           {/* eslint-disable-next-line @next/next/no-img-element -- small, and already sized by the app */}
-          {p.cover ? <img src={`/files/${p.cover}`} alt="" /> : <span className="line-blank" />}
+          {p.cover ? <img src={`/files/${sizedPhoto(p.cover, 320)}`} alt="" /> : <span className="line-blank" />}
           <div>
             {p.state === "gone" ? <strong>{p.title}</strong> : <Link href={`/sneakers/${p.id}`}><strong>{p.title}</strong></Link>}
             {p.condition && <span className="muted">US {Number(p.size_us)}, {CONDITIONS[p.condition].toLowerCase()}</span>}

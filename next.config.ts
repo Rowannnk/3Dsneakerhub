@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  images: { unoptimized: true },
+  images: { loader: "custom", loaderFile: "./src/lib/photo-sizes.ts", imageSizes: [320], deviceSizes: [640, 1200] },
   poweredByHeader: false,
   // The cut-out model is read from disk, and only Linux needs its engine online. This also matches any route below /api/listings.
   outputFileTracingIncludes: { "/api/listings": ["./models/*.onnx", "./node_modules/onnxruntime-node/bin/napi-v6/linux/x64/*"] },
