@@ -138,6 +138,8 @@ input:not([type="radio"], [type="file"]), select, textarea { width: 100%; min-he
 .thumbs .thumb-3d { display: grid; place-content: center; justify-items: center; font-size: .875rem; font-weight: 600; }
 .price { font-size: 2.5rem; line-height: 1.1; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.offer { display: contents; }
+.offer .price { width: 100%; }
 .contact { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; justify-self: start; color: var(--muted); text-underline-offset: 3px; }
 .tabs { margin-top: 8px; }
 [role="tablist"] { display: flex; gap: 28px; border-bottom: 1px solid var(--line); }
@@ -205,6 +207,11 @@ input:not([type="radio"], [type="file"]), select, textarea { width: 100%; min-he
   .back { margin-top: 0; margin-bottom: 4px; }
   .paper, .stage > img, .shoe-photo img { border-radius: 24px; }
   .info .actions .button { flex: 1 1 auto; }
+  /* The price and cart button stay in reach, just above the tab bar. */
+  .buy { position: fixed; z-index: 4; left: 16px; right: 16px; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 74px); display: flex; align-items: center; gap: 16px; padding: 8px 8px 8px 22px; border: 1px solid var(--line); border-radius: 999px; background: var(--raised); box-shadow: 0 8px 32px rgb(0 0 0 / .5); }
+  .buy .price { width: auto; font-size: 1.5rem; }
+  main:has(.buy) { padding-bottom: calc(196px + env(safe-area-inset-bottom)); }
+  html:has(.buy) { scroll-padding-bottom: 186px; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
   .card { padding: 8px 8px 14px; border-radius: 24px; }
   .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 0; min-height: 0; margin-top: 0; padding: 22px 12px 12px; }

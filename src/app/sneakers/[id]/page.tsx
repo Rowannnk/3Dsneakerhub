@@ -32,6 +32,7 @@ export default async function SneakerPage({ params }: Props) {
   if (!listing) notFound();
   const model = await getModel(id);
   const isOwner = user?.id === listing.seller_id;
+  const canBuy = listing.status === "active" && !isOwner;
   const title = `${listing.brand} ${listing.model}`;
 
   const condition = (
@@ -85,11 +86,12 @@ export default async function SneakerPage({ params }: Props) {
         </div>
         <Viewer listingId={id} title={title} sizeUs={Number(listing.size_us)} photos={listing.photos} model={model} />
         <div className="info">
-          <p className="price">{formatPrice(listing.price)}</p>
           <div className="actions">
-            {listing.status !== "active" ? (
-              <p className="notice">{NOT_FOR_SALE[listing.status]}</p>
-            ) : !isOwner && <CartButton id={id} />}
+            <div className={canBuy ? "offer buy" : "offer"}>
+              <p className="price">{formatPrice(listing.price)}</p>
+              {canBuy && <CartButton id={id} />}
+            </div>
+            {listing.status !== "active" && <p className="notice">{NOT_FOR_SALE[listing.status]}</p>}
             {/* A full page load, so the camera page starts clean. */}
             {model.status === "ready" && <a className="button light" href={`/sneakers/${id}/try-on`}><Icon name="scan" />Try on your feet</a>}
           </div>
