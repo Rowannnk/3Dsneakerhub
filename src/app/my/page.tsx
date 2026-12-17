@@ -2,6 +2,7 @@ import "./my.css";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { LinkPending } from "@/components/link-pending";
 import { ListingGrid } from "@/components/listing-grid";
 import { currentUser } from "@/lib/auth";
 import { savedListings, sellerListings, type ListingCard } from "@/lib/listings";
@@ -66,6 +67,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
         {(Object.keys(TABS) as Tab[]).map((t) => (
           <Link key={t} href={`/my?tab=${t}`} aria-current={t === tab ? "page" : undefined}>
             {TABS[t]}{t === "sales" && toShip > 0 && <span className="count">{toShip} to ship</span>}
+            <LinkPending />
           </Link>
         ))}
       </nav>

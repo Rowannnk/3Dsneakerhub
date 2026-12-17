@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon } from "@/components/icons";
+import { LinkPending } from "@/components/link-pending";
 import { ListingGrid } from "@/components/listing-grid";
 import { CONDITION_KEYS, CONDITIONS } from "@/lib/catalog";
 import { filterOptions, PAGE_SIZE, parseFilters, searchListings, type Filters } from "@/lib/listings";
@@ -46,9 +47,9 @@ export default async function Browse({ searchParams }: { searchParams: Promise<R
         {filters.condition && <input type="hidden" name="condition" value={filters.condition} />}
       </form>
       <nav className="pills" aria-label="Condition">
-        <Link href={browseLink({ ...filters, condition: undefined })} aria-current={!filters.condition || undefined}>All</Link>
+        <Link href={browseLink({ ...filters, condition: undefined })} aria-current={!filters.condition || undefined}>All<LinkPending /></Link>
         {CONDITION_KEYS.map((c) => (
-          <Link key={c} href={browseLink({ ...filters, condition: c })} aria-current={c === filters.condition || undefined}>{CONDITIONS[c]}</Link>
+          <Link key={c} href={browseLink({ ...filters, condition: c })} aria-current={c === filters.condition || undefined}>{CONDITIONS[c]}<LinkPending /></Link>
         ))}
       </nav>
       {listings.length ? (
@@ -60,9 +61,9 @@ export default async function Browse({ searchParams }: { searchParams: Promise<R
           <ListingGrid listings={listings} atTop />
           {total > PAGE_SIZE && (
             <nav className="pager" aria-label="Pages">
-              {page > 1 && <Link href={browseLink({ ...filters, page: page - 1 })} className="button light">Previous</Link>}
+              {page > 1 && <Link href={browseLink({ ...filters, page: page - 1 })} className="button light">Previous<LinkPending /></Link>}
               <span className="muted">Page {page} of {Math.ceil(total / PAGE_SIZE)}</span>
-              {page * PAGE_SIZE < total && <Link href={browseLink({ ...filters, page: page + 1 })} className="button light">Next</Link>}
+              {page * PAGE_SIZE < total && <Link href={browseLink({ ...filters, page: page + 1 })} className="button light">Next<LinkPending /></Link>}
             </nav>
           )}
         </>

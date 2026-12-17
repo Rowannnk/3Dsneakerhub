@@ -242,8 +242,10 @@ input:not([type="radio"], [type="file"]), select, textarea { width: 100%; min-he
 .bone-round { border-radius: 50%; }
 .bone-block { height: 160px; margin-top: 20px; border-radius: 24px; }
 @keyframes bone { from { opacity: .55; } to { opacity: 1; } }
-.card-pending { position: absolute; inset: 0; border: 2px solid var(--accent); border-radius: 28px; opacity: 0; pointer-events: none; transition: opacity .12s; }
-.card-pending[data-pending] { opacity: 1; animation: bone .7s ease-in-out infinite alternate; }
+.link-pending { position: absolute; inset: 0; border: 2px solid var(--accent); border-radius: inherit; opacity: 0; pointer-events: none; transition: opacity .12s; }
+.card .link-pending { border-radius: 28px; }
+.pills a, .pager a { position: relative; }
+.link-pending[data-pending] { opacity: 1; animation: bone .7s ease-in-out infinite alternate; }
 @media (prefers-reduced-motion: reduce) {
-  .bone, .card-pending[data-pending] { animation: none; }
+  .bone, .link-pending[data-pending] { animation: none; }
 }

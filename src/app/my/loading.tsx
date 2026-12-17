@@ -1,3 +1,4 @@
+import "./my.css";
 import { Bone, BoneCards, BonePills, Loading as Placeholder } from "@/components/loading";
 
 export default function Loading() {
