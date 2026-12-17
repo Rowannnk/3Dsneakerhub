@@ -233,3 +233,17 @@ input:not([type="radio"], [type="file"]), select, textarea { width: 100%; min-he
   .thumbs button { width: auto; height: 56px; }
   .pills { margin: 0 -16px; padding: 4px 16px; }
 }
+
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.bone { display: block; height: 20px; max-width: 100%; border-radius: 10px; background: var(--control); animation: bone 1.6s ease-in-out infinite alternate; }
+.bone-photo { height: auto; aspect-ratio: 4 / 3; border-radius: 18px; margin-bottom: 12px; }
+.bone-text { display: grid; gap: 10px; padding: 0 6px; }
+.bone-pill { flex: none; border-radius: 999px; }
+.bone-round { border-radius: 50%; }
+.bone-block { height: 160px; margin-top: 20px; border-radius: 24px; }
+@keyframes bone { from { opacity: .55; } to { opacity: 1; } }
+.card-pending { position: absolute; inset: 0; border: 2px solid var(--accent); border-radius: 28px; opacity: 0; pointer-events: none; transition: opacity .12s; }
+.card-pending[data-pending] { opacity: 1; animation: bone .7s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) {
+  .bone, .card-pending[data-pending] { animation: none; }
+}
